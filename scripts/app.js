@@ -1,4 +1,4 @@
-import { SITE_COPY } from './i18n.js?v=1.2.4';
+import { SITE_COPY } from './i18n.js?v=1.2.5';
 
 // Paste final approved store listing URLs here once published:
 const STORE_URLS = {

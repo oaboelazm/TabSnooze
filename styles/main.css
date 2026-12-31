@@ -223,6 +223,10 @@ input { font-family: inherit; color: inherit; }
 
 .pill-btn,
 .icon-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 12px;
   font-weight: 600;
   padding: 6px 11px;
@@ -307,7 +311,12 @@ input { font-family: inherit; color: inherit; }
 }
 
 .btn-primary-lg {
-  padding: 13px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 24px;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
   color: #ffffff;
@@ -320,7 +329,12 @@ input { font-family: inherit; color: inherit; }
 .btn-primary-lg:hover { transform: translateY(-2px); }
 
 .btn-glass-lg {
-  padding: 13px 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 12px 22px;
   border-radius: 12px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
@@ -1371,7 +1385,8 @@ section { position: relative; z-index: 1; padding: 86px 0; }
   transition: color 0.15s ease;
 }
 .footer-author-link:hover { color: var(--accent); }
-.footer-links { display: flex; gap: 18px; }
+.footer-links { display: flex; gap: 18px; align-items: center; }
+.footer-links a { display: inline-flex; align-items: center; gap: 6px; }
 .footer-links a:hover { color: var(--text); }
 
 /* Live Demo Alert Stack */
