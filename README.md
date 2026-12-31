@@ -103,19 +103,19 @@ When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear
 
 ---
 
-## Browser Compatibility
+## Official Stores & Browser Support
 
-| Browser | Status | Notes |
+| Browser / Store | Status | Notes |
 | --- | --- | --- |
-| **Google Chrome** | Full Support | MV3 Side Panel, Alarms, Notifications, Scripting |
-| **Microsoft Edge** | Full Support | Works natively with Chromium MV3 & Side Panel |
-| **Brave** | Full Support | Works out of the box |
-| **Arc / Vivaldi / Opera** | Full Support | Works natively on Chromium MV3 builds |
-| **Mozilla Firefox** | Planned | Needs minor adapter (`sidebar_action` instead of `sidePanel` + MV3 background scripts) |
+| **Google Chrome (`Chrome Web Store`)** | Publishing v1.2.0 | MV3 Side Panel, Alarms, Notifications, Scripting |
+| **Microsoft Edge (`Edge Add-ons`)** | Store Package Ready | Works natively with Chromium MV3 & Side Panel |
+| **Brave / Arc / Vivaldi** | Full Support | Install via Chrome Web Store or unpacked v1.2.0 |
+| **Opera (`Opera Add-ons`)** | Compatible | Works natively on Chromium MV3 builds |
+| **Mozilla Firefox (`Firefox Add-ons`)** | Planned | Needs minor adapter (`sidebar_action` instead of `sidePanel`) |
 
 ---
 
-## Local Installation (Developer Mode)
+## Installation (Early Release / Developer Mode)
 
 1. Download or clone this repository:
    ```bash
