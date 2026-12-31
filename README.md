@@ -1,22 +1,144 @@
-# TabSnooze — Smart Tab Reminder & Workspace (Chrome MV3)
+<div align="center">
 
-Snooze browser tabs like emails with quick presets, recurring schedules, context notes, customizable date/time formats, and an unmistakable in-page side wake popup. **100% local, zero cloud, zero tracking.**
+<img src="icons/icon128.png" alt="TabSnooze Logo" width="84" height="84" />
 
-## Features
-- **All-in-One Fast Popup (`Snooze` | `Timeline` | `Settings`):** Access quick presets, the full interactive Timeline, and every customization setting directly inside the toolbar popup (`Alt+S`) or pop out to the Chrome Side Panel anytime.
-- **Everything Customizable:** Rename, hide, or change the duration/time of every quick preset; pick accent theme colors (`Indigo`, `Blue`, `Emerald`, `Rose`, `Amber`); choose Dark/Light/System; configure `DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, or `31 Dec 2026` dates with `12h`/`24h` clocks; and customize what clicking a card title does (`Preview`, `Expand Note`, or `Open & Clear`).
-- **Preview vs. Open & Clear:** Clicking **Preview** opens the tab to inspect without changing its snooze countdown; **Open & Clear** opens and completes/removes it; **Delete** removes without opening. Click any card to inspect its full note and URL(s).
-- **macOS-Style Stacked Side Wake Banners:** When snoozed tabs wake up, frosted-glass banners slide into your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—configured to stay until dismissed or auto-hide after a custom duration—with one-click **Open Tab** and **Snooze +30m**.
-- **Workspace Bundles & Recurring Routines:** Snooze selected tabs or whole windows together; set Daily, Workdays (`Mon–Fri` or `Sun–Thu`), or Weekly routines.
-- **Shortcuts:** `Alt+S` opens the popup, `Alt+Shift+S` instant-snoozes the current tab, and `Alt+Shift+T` opens the Side Panel (customizable at `chrome://extensions/shortcuts`).
+# TabSnooze
 
-## Install Locally in Chrome
-1. Open `chrome://extensions` in Google Chrome.
-2. Enable **Developer mode** (top-right toggle).
-3. Click **Load unpacked** and select `C:\Users\dell\Desktop\Projects\26\TabSnooze`.
-4. Pin **TabSnooze** to your toolbar for 1-click access, or use `Alt+S`.
+**Snooze browser tabs like emails — close them with peace of mind, free up RAM, and let them slide back in right when you actually need them.**
 
-## Run Tests
+[![Manifest V3](https://img.shields.io/badge/Manifest-V3-6366f1?style=flat-square)](manifest.json)
+[![100% Local](https://img.shields.io/badge/Privacy-100%25_Local-10b981?style=flat-square)](PRIVACY.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Bilingual](https://img.shields.io/badge/Languages-English_%26_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-8b5cf6?style=flat-square)](src/shared/i18n.js)
+
+**[Official Landing Page](https://oaboelazm.github.io/TabSnoozePage/)** · **[User Guide](docs/GUIDE.md)** · **[Privacy Policy](PRIVACY.md)**
+
+</div>
+
+---
+
+## Why TabSnooze?
+
+Every knowledge worker hits the same browser trap:
+- Keep **45+ tabs open** until favicons turn into tiny mystery icons and eat gigabytes of RAM.
+- Stash links into **bookmarks** or tab lists that instantly become a graveyard you never reopen.
+- Install existing tab snoozers only to hit **paywalls** for custom dates, recurring schedules, or creepy telemetry.
+
+**TabSnooze** fixes this cleanly in Manifest V3: **100% free, 100% local, zero accounts, and zero tracking.**
+
+---
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><strong>Quick Snooze Popup (<code>Alt+S</code>)</strong></td>
+    <td align="center"><strong>Built-In Timeline &amp; Notes</strong></td>
+    <td align="center"><strong>Customize Everything</strong></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/popup-snooze.png" alt="Popup Snooze" width="270" /></td>
+    <td><img src="docs/screenshots/popup-timeline.png" alt="Popup Timeline" width="270" /></td>
+    <td><img src="docs/screenshots/popup-settings.png" alt="Popup Settings" width="270" /></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Light Mode &amp; Emerald Accent</strong></td>
+    <td align="center"><strong>macOS-Style Cross-Tab Banners</strong></td>
+    <td align="center"><strong>Full Arabic RTL Side Panel</strong></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/popup-light-emerald.png" alt="Light Mode Emerald" width="270" /></td>
+    <td><img src="docs/screenshots/macos-wake-banners.png" alt="macOS Wake Banners" width="270" /></td>
+    <td><img src="docs/screenshots/sidepanel-arabic-rtl.png" alt="Arabic RTL Side Panel" width="270" /></td>
+  </tr>
+</table>
+
+---
+
+## Key Features
+
+### 1. All-in-One Fast Popup (`Snooze` · `Timeline` · `Settings`)
+Everything lives right inside the compact toolbar popup (`Alt+S`) so you never need to leave your flow—plus an optional Chrome **Side Panel** pop-out whenever you want a wider workspace.
+
+### 2. Instant Presets & Locale-Aware Calendar Picker
+- **8 Tactile Presets (`1`–`8` keyboard shortcuts):** Quick Nap (`30m`), In 2 Hours, This Evening, Tomorrow AM, This Weekend, Next Week, In 1 Month, and Custom / Repeat.
+- **Locale-Friendly Date & Time Formats:** Switch between `DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, or `31 Dec 2026` and `12h` / `24h` clocks—applied consistently across presets, timeline cards, and the custom calendar picker.
+- **Last-Tab Protection:** Snoozing the only remaining tab in a window automatically opens a fresh New Tab first so your Chrome window never closes unexpectedly.
+
+### 3. Preview vs. Open & Clear (Never Lose a Reminder by Peeking)
+- Click any card in the Timeline to expand its full **Note / Comment** and **URL(s)**.
+- **Preview (`معاينة`):** Opens the tab purely to inspect it while keeping its scheduled wake time and reminder intact.
+- **Open & Clear (`فتح وإزالة`):** Opens the tab and clears it from Upcoming into History.
+- **Delete (`حذف`):** Removes the item without opening.
+
+### 4. macOS-Style Cross-Tab Wake Banners
+When a snoozed tab's wake-up time arrives, frosted-glass banners slide smoothly into your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—matching your **Dark / Light / System** theme and **Accent Color**:
+- **Follows You Across Tabs:** Stays visible even when you switch tabs or open new pages until you dismiss or act on it (configurable to auto-hide after custom seconds).
+- **Live Age Counter:** Updates cleanly from `now` → `2m ago` → `1h ago`.
+- **One-Click Actions:** `Open Tab`, `Snooze +30m`, or `×` Dismiss (syncing across all open tabs instantly).
+- **Smart OS Notifications:** Defaults to `Fallback only` so Windows/OS alerts appear only if you're on an internal `chrome://` page.
+
+### 5. Workspace Bundles & Recurring Routines
+- Snooze **This Tab**, **Selected Tabs**, or **All Tabs in Window** as a named Workspace Bundle that reopens together.
+- Schedule **Daily**, **Workdays** (supports both `Mon–Fri` and `Sun–Thu`), or **Weekly** routines with Pause/Resume.
+
+### 6. Everything Customizable
+- Rename, toggle visibility, or change the duration/time of every quick preset tile.
+- Pick from **5 Accent Colors** (`Indigo`, `Blue`, `Emerald`, `Rose`, `Amber`) + `Dark / Light / System` themes.
+- Customize what clicking a card title does (`Preview`, `Expand Note`, or `Open & Clear`), weekend/workweek start days (`Fri–Sat` vs `Sat–Sun`), wake corner, auto-hide timer, and badge count.
+- Full **English & العربية (RTL)** support inside Settings + local **JSON Export / Import** & **Reset Defaults**.
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Alt+S` | Open TabSnooze quick popup |
+| `1` – `8` *(inside Snooze tab)* | Trigger preset tile 1 through 8 |
+| `Alt+Shift+S` | Instant snooze active tab (This Evening / Tomorrow AM) |
+| `Alt+Shift+T` | Open TabSnooze Timeline in Chrome Side Panel |
+
+> You can customize all shortcuts anytime in **Settings → Customize Shortcuts in Chrome** (or visit `chrome://extensions/shortcuts`).
+
+---
+
+## Browser Compatibility
+
+| Browser | Status | Notes |
+| --- | --- | --- |
+| **Google Chrome** | Full Support | MV3 Side Panel, Alarms, Notifications, Scripting |
+| **Microsoft Edge** | Full Support | Works natively with Chromium MV3 & Side Panel |
+| **Brave** | Full Support | Works out of the box |
+| **Arc / Vivaldi / Opera** | Full Support | Works natively on Chromium MV3 builds |
+| **Mozilla Firefox** | Planned | Needs minor adapter (`sidebar_action` instead of `sidePanel` + MV3 background scripts) |
+
+---
+
+## Local Installation (Developer Mode)
+
+1. Download or clone this repository:
+   ```bash
+   git clone https://github.com/oaboelazm/TabSnooze.git
+   ```
+2. Open `chrome://extensions` in Chrome (or `edge://extensions` in Edge).
+3. Enable **Developer mode** (top-right toggle).
+4. Click **Load unpacked** and select the `TabSnooze` folder.
+5. Pin **TabSnooze** to your browser toolbar or press `Alt+S` on any webpage.
+
+---
+
+## Development & Tests
+
 ```bash
+# Run unit tests (Node 20+ native test runner)
 node --test tests/time.test.mjs
 ```
+
+---
+
+## Documentation
+
+- [User Guide (`docs/GUIDE.md`)](docs/GUIDE.md)
+- [Privacy Policy (`PRIVACY.md`)](PRIVACY.md)
+- [MIT License (`LICENSE`)](LICENSE)
