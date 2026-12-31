@@ -1,10 +1,10 @@
-import { SITE_COPY } from './i18n.js?v=1.2.5';
+import { SITE_COPY } from './i18n.js?v=1.2.6';
 
 // Paste final approved store listing URLs here once published:
 const STORE_URLS = {
-  chrome: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0',
-  edge: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0',
-  opera: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0',
+  chrome: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.1',
+  edge: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.1',
+  opera: 'https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.1',
   firefox: 'https://github.com/oaboelazm/TabSnooze#official-stores--browser-support',
 };
 
