@@ -71,8 +71,8 @@ Everything lives right inside the compact toolbar popup (`Alt+S`) so you never n
 - **Open & Clear (`فتح وإزالة`):** Opens the tab and clears it from Upcoming into History.
 - **Delete (`حذف`):** Removes the item without opening.
 
-### 4. Persistent Cross-Tab Wake Alerts
-When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear in your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—matching your **Dark / Light / System** theme and **Accent Color**:
+### 4. Persistent Cross-Tab Wake Alerts & Gentle Chime
+When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear in your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—matching your **Dark / Light / System** theme and **Accent Color**, accompanied by a soft crystalline chime sound (toggleable in Settings):
 - **Follows You Across Tabs:** Stays visible even when you switch tabs or open new pages until you dismiss or act on it (configurable to auto-hide after custom seconds).
 - **Live Age Counter:** Updates cleanly from `now` → `2m ago` → `1h ago`.
 - **One-Click Actions:** `Open Tab`, `Snooze +30m`, or `×` Dismiss (syncing across all open tabs instantly).
@@ -107,9 +107,9 @@ When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear
 
 | Browser / Store | Status | Notes |
 | --- | --- | --- |
-| **Google Chrome (`Chrome Web Store`)** | Publishing v1.2.0 | MV3 Side Panel, Alarms, Notifications, Scripting |
+| **Google Chrome (`Chrome Web Store`)** | Publishing v1.2.1 | MV3 Side Panel, Alarms, Notifications, Scripting, Offscreen |
 | **Microsoft Edge (`Edge Add-ons`)** | Store Package Ready | Works natively with Chromium MV3 & Side Panel |
-| **Brave / Arc / Vivaldi** | Full Support | Install via Chrome Web Store or unpacked v1.2.0 |
+| **Brave / Arc / Vivaldi** | Full Support | Install via Chrome Web Store or unpacked v1.2.1 |
 | **Opera (`Opera Add-ons`)** | Compatible | Works natively on Chromium MV3 builds |
 | **Mozilla Firefox (`Firefox Add-ons`)** | Planned | Needs minor adapter (`sidebar_action` instead of `sidePanel`) |
 

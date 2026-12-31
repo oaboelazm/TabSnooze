@@ -401,7 +401,7 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
     const state = getState();
     const payload = {
       app: 'TabSnooze',
-      version: '1.2.0',
+      version: '1.2.1',
       exportedAt: new Date().toISOString(),
       snoozes: state.snoozes,
       settings: state.settings,

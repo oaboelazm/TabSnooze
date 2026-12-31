@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TabSnooze — Smart Tab Reminder & Workspace",
   "short_name": "TabSnooze",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Snooze browser tabs like Alerts — free up RAM, cut visual clutter, and organize your time with quick presets, context notes, custom date/time formats, and live cross-tab alerts. 100% local & private.",
   "permissions": [
     "tabs",
