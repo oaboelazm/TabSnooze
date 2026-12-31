@@ -56,198 +56,272 @@ function isInjectableWebTab(tab) {
 }
 
 /**
- * Self-contained DOM injection payload executed inside chrome.scripting.executeScript.
+ * Self-contained macOS-style glassmorphic banner stack injected via chrome.scripting.executeScript.
  * Must remain isolated and dependency-free.
  */
 function renderInPageWakeToast(payload) {
-  const HOST_ID = 'tabsnooze-wake-toast-host';
-  const existing = document.getElementById(HOST_ID);
-  if (existing) existing.remove();
+  const STACK_ID = 'tabsnooze-wake-stack';
+  let stackHost = document.getElementById(STACK_ID);
 
-  const host = document.createElement('div');
-  host.id = HOST_ID;
-  host.style.cssText =
-    'position:fixed;top:18px;right:18px;z-index:2147483647;pointer-events:auto;';
-  if (payload.isRtl) {
-    host.style.right = 'auto';
-    host.style.left = '18px';
+  if (!stackHost) {
+    stackHost = document.createElement('div');
+    stackHost.id = STACK_ID;
+    stackHost.style.cssText =
+      'position:fixed;top:8px;right:4px;z-index:2147483647;pointer-events:none;';
+    if (payload.isRtl) {
+      stackHost.style.right = 'auto';
+      stackHost.style.left = '4px';
+    }
+    const root = stackHost.attachShadow({ mode: 'open' });
+    const isLight = payload.theme === 'light';
+    const style = document.createElement('style');
+    style.textContent = `
+      :host { all: initial; }
+      .ts-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 368px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+        padding: 8px 14px 22px 14px;
+      }
+      .ts-banner {
+        pointer-events: auto;
+        position: relative;
+        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
+        direction: ${payload.isRtl ? 'rtl' : 'ltr'};
+        background: ${isLight ? 'rgba(255, 255, 255, 0.84)' : 'rgba(24, 26, 36, 0.82)'};
+        color: ${isLight ? '#0f172a' : '#f8fafc'};
+        border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.16)'};
+        border-radius: 16px;
+        box-shadow:
+          0 20px 48px rgba(0, 0, 0, ${isLight ? '0.18' : '0.52'}),
+          inset 0 1px 0 rgba(255, 255, 255, ${isLight ? '0.8' : '0.14'});
+        -webkit-backdrop-filter: blur(26px) saturate(185%);
+        backdrop-filter: blur(26px) saturate(185%);
+        padding: 12px 13px;
+        display: flex;
+        gap: 11px;
+        align-items: flex-start;
+        overflow: hidden;
+        transform: translateX(${payload.isRtl ? '-120%' : '120%'});
+        opacity: 0;
+        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+      }
+      .ts-banner.ts-in {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      .ts-banner.ts-out {
+        transform: translateX(${payload.isRtl ? '-120%' : '120%'});
+        opacity: 0;
+        transition: transform 0.22s ease-in, opacity 0.18s ease-in;
+      }
+      .ts-app-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+      }
+      .ts-content {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .ts-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+      }
+      .ts-app-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: ${isLight ? '#475569' : '#94a3b8'};
+      }
+      .ts-app-name {
+        color: ${isLight ? '#0f172a' : '#e2e8f0'};
+        font-weight: 700;
+      }
+      .ts-close {
+        width: 22px;
+        height: 22px;
+        border-radius: 999px;
+        border: none;
+        background: ${isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.1)'};
+        color: ${isLight ? '#475569' : '#cbd5e1'};
+        font-size: 14px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.12s ease, color 0.12s ease;
+      }
+      .ts-close:hover {
+        background: ${isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.2)'};
+        color: ${isLight ? '#0f172a' : '#ffffff'};
+      }
+      .ts-title {
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1.32;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ts-domain {
+        font-size: 11px;
+        color: ${isLight ? '#64748b' : '#94a3b8'};
+      }
+      .ts-note {
+        margin-top: 2px;
+        font-size: 11.5px;
+        line-height: 1.35;
+        padding: 5px 8px;
+        border-radius: 8px;
+        background: ${isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.07)'};
+        border-${payload.isRtl ? 'right' : 'left'}: 2.5px solid #6366f1;
+        color: ${isLight ? '#334155' : '#e2e8f0'};
+        word-break: break-word;
+      }
+      .ts-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 5px;
+        flex-wrap: wrap;
+      }
+      .ts-btn {
+        border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.14)'};
+        background: ${isLight ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.08)'};
+        color: ${isLight ? '#0f172a' : '#f1f5f9'};
+        font-size: 11.5px;
+        font-weight: 600;
+        padding: 5px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.12s ease, transform 0.1s ease;
+      }
+      .ts-btn:hover {
+        background: ${isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.16)'};
+      }
+      .ts-btn.primary {
+        border: none;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+      }
+      .ts-btn.primary:hover {
+        opacity: 0.95;
+      }
+      .ts-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 2px;
+        width: 100%;
+        background: linear-gradient(90deg, #6366f1, #10b981);
+        transform-origin: ${payload.isRtl ? 'right' : 'left'};
+        transition: transform 10s linear;
+      }
+    `;
+    const list = document.createElement('div');
+    list.className = 'ts-stack';
+    root.append(style, list);
+    (document.body || document.documentElement).appendChild(stackHost);
   }
 
-  const shadow = host.attachShadow({ mode: 'open' });
-  const isLight = payload.theme === 'light';
+  const stackList = stackHost.shadowRoot.querySelector('.ts-stack');
+  if (!stackList) return;
 
-  const style = document.createElement('style');
-  style.textContent = `
-    :host { all: initial; }
-    .ts-card {
-      width: 340px;
-      max-width: calc(100vw - 36px);
-      font-family: 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
-      direction: ${payload.isRtl ? 'rtl' : 'ltr'};
-      background: ${isLight ? 'rgba(255,255,255,0.96)' : 'rgba(17,20,31,0.95)'};
-      color: ${isLight ? '#0f172a' : '#f3f5f9'};
-      border: 1px solid ${isLight ? 'rgba(79,70,229,0.28)' : 'rgba(129,140,248,0.35)'};
-      border-radius: 14px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, ${isLight ? '0.16' : '0.5'});
-      backdrop-filter: blur(12px);
-      padding: 12px 13px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      animation: tsSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-      overflow: hidden;
-      position: relative;
-    }
-    @keyframes tsSlideIn {
-      from { opacity: 0; transform: translateY(-10px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .ts-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .ts-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: ${isLight ? '#4f46e5' : '#a5b4fc'};
-    }
-    .ts-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: #10b981;
-      box-shadow: 0 0 8px #10b981;
-    }
-    .ts-close {
-      border: none;
-      background: transparent;
-      color: ${isLight ? '#64748b' : '#94a3b8'};
-      font-size: 16px;
-      line-height: 1;
-      cursor: pointer;
-      padding: 2px 6px;
-      border-radius: 6px;
-    }
-    .ts-close:hover {
-      background: ${isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)'};
-      color: ${isLight ? '#0f172a' : '#ffffff'};
-    }
-    .ts-title {
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.35;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-    .ts-domain {
-      font-size: 11px;
-      color: ${isLight ? '#64748b' : '#98a2b3'};
-    }
-    .ts-note {
-      font-size: 12px;
-      padding: 6px 9px;
-      border-radius: 8px;
-      background: ${isLight ? '#f1f5f9' : 'rgba(255,255,255,0.05)'};
-      border-${payload.isRtl ? 'right' : 'left'}: 3px solid #6366f1;
-      color: ${isLight ? '#334155' : '#e2e8f0'};
-      word-break: break-word;
-    }
-    .ts-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-top: 2px;
-    }
-    .ts-btn {
-      border: 1px solid ${isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.12)'};
-      background: ${isLight ? '#f8fafc' : 'rgba(255,255,255,0.06)'};
-      color: ${isLight ? '#0f172a' : '#e2e8f0'};
-      font-size: 11.5px;
-      font-weight: 600;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .ts-btn:hover {
-      background: ${isLight ? '#e2e8f0' : 'rgba(255,255,255,0.12)'};
-    }
-    .ts-btn.primary {
-      border: none;
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
-      color: #ffffff;
-    }
-    .ts-btn.primary:hover { opacity: 0.94; }
-    .ts-progress {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 2.5px;
-      width: 100%;
-      background: linear-gradient(90deg, #6366f1, #10b981);
-      transform-origin: left;
-      transition: transform 12s linear;
-    }
-  `;
+  // Replace banner with same historyId if re-triggered
+  const existing = stackList.querySelector(`[data-hist-id="${payload.historyId}"]`);
+  if (existing) existing.remove();
 
-  const card = document.createElement('div');
-  card.className = 'ts-card';
+  const banner = document.createElement('div');
+  banner.className = 'ts-banner';
+  banner.dataset.histId = payload.historyId;
 
-  const head = document.createElement('div');
-  head.className = 'ts-head';
+  const iconWrap = document.createElement('div');
+  iconWrap.className = 'ts-app-icon';
+  iconWrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="tsbg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="#312E81"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient><linearGradient id="tsmoon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#A5B4FC"/></linearGradient></defs><rect x="0" y="0" width="512" height="512" rx="124" fill="url(#tsbg)"/><path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#tsmoon)"/><path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="#FBBF24"/></svg>`;
 
-  const badge = document.createElement('div');
-  badge.className = 'ts-badge';
-  badge.innerHTML = `<span class="ts-dot"></span><span>${payload.headerText}</span>`;
+  const content = document.createElement('div');
+  content.className = 'ts-content';
+
+  const top = document.createElement('div');
+  top.className = 'ts-top';
+
+  const appMeta = document.createElement('div');
+  appMeta.className = 'ts-app-meta';
+  appMeta.innerHTML = `<span class="ts-app-name">TabSnooze</span><span>·</span><span>${payload.headerText}</span>`;
 
   const closeBtn = document.createElement('button');
   closeBtn.className = 'ts-close';
   closeBtn.textContent = '×';
   closeBtn.title = payload.dismissLabel;
 
-  head.append(badge, closeBtn);
-  card.appendChild(head);
+  top.append(appMeta, closeBtn);
+  content.appendChild(top);
 
   const titleEl = document.createElement('div');
   titleEl.className = 'ts-title';
   titleEl.textContent = payload.title;
-  card.appendChild(titleEl);
+  content.appendChild(titleEl);
 
   if (payload.domain) {
     const domEl = document.createElement('div');
     domEl.className = 'ts-domain';
     domEl.textContent = payload.domain;
-    card.appendChild(domEl);
+    content.appendChild(domEl);
   }
 
   if (payload.note) {
     const noteEl = document.createElement('div');
     noteEl.className = 'ts-note';
     noteEl.textContent = `📝 ${payload.note}`;
-    card.appendChild(noteEl);
+    content.appendChild(noteEl);
   }
 
   const actions = document.createElement('div');
   actions.className = 'ts-actions';
+
+  const dismissBanner = () => {
+    banner.classList.remove('ts-in');
+    banner.classList.add('ts-out');
+    setTimeout(() => {
+      banner.remove();
+      if (stackList.children.length === 0) {
+        stackHost.remove();
+      }
+    }, 220);
+  };
 
   if (payload.showOpenButton) {
     const openBtn = document.createElement('button');
     openBtn.className = 'ts-btn primary';
     openBtn.textContent = payload.openLabel;
     openBtn.addEventListener('click', () => {
-      chrome.runtime.sendMessage({
-        type: 'TOAST_OPEN_WOKEN',
-        tabId: payload.targetTabId,
-        windowId: payload.targetWindowId,
-        historyId: payload.historyId,
-      });
-      host.remove();
+      if (!payload.isPreviewTest) {
+        chrome.runtime.sendMessage({
+          type: 'TOAST_OPEN_WOKEN',
+          tabId: payload.targetTabId,
+          windowId: payload.targetWindowId,
+          historyId: payload.historyId,
+        });
+      }
+      dismissBanner();
     });
     actions.appendChild(openBtn);
   }
@@ -256,42 +330,49 @@ function renderInPageWakeToast(payload) {
   snooze30Btn.className = 'ts-btn';
   snooze30Btn.textContent = payload.snooze30Label;
   snooze30Btn.addEventListener('click', () => {
-    chrome.runtime.sendMessage({
-      type: 'TOAST_RESNOOZE',
-      historyId: payload.historyId,
-      closeTabIds: payload.openedTabIds,
-      minutes: 30,
-    });
-    host.remove();
+    if (!payload.isPreviewTest) {
+      chrome.runtime.sendMessage({
+        type: 'TOAST_RESNOOZE',
+        historyId: payload.historyId,
+        closeTabIds: payload.openedTabIds,
+        minutes: 30,
+      });
+    }
+    dismissBanner();
   });
   actions.appendChild(snooze30Btn);
 
-  card.appendChild(actions);
+  content.appendChild(actions);
+  banner.append(iconWrap, content);
 
-  const progress = document.createElement('div');
-  progress.className = 'ts-progress';
-  card.appendChild(progress);
-
-  shadow.append(style, card);
-  (document.body || document.documentElement).appendChild(host);
-
-  let timer = setTimeout(() => host.remove(), 12_000);
-  requestAnimationFrame(() => {
-    progress.style.transform = 'scaleX(0)';
-  });
-
-  card.addEventListener('mouseenter', () => {
-    clearTimeout(timer);
-    progress.style.transition = 'none';
-  });
-
-  card.addEventListener('mouseleave', () => {
-    timer = setTimeout(() => host.remove(), 4_000);
-  });
+  let timer = null;
+  if (payload.autoHide) {
+    const progress = document.createElement('div');
+    progress.className = 'ts-progress';
+    banner.appendChild(progress);
+    requestAnimationFrame(() => {
+      progress.style.transform = 'scaleX(0)';
+    });
+    timer = setTimeout(dismissBanner, 10_000);
+    banner.addEventListener('mouseenter', () => {
+      clearTimeout(timer);
+      progress.style.transition = 'none';
+    });
+    banner.addEventListener('mouseleave', () => {
+      timer = setTimeout(dismissBanner, 4_000);
+    });
+  }
 
   closeBtn.addEventListener('click', () => {
-    clearTimeout(timer);
-    host.remove();
+    if (timer) clearTimeout(timer);
+    dismissBanner();
+  });
+
+  stackList.prepend(banner);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      banner.classList.add('ts-in');
+    });
   });
 }
 
@@ -477,8 +558,10 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
       ? `tabsnooze_focus_${firstTab.id}_${firstTab.windowId}`
       : `tabsnooze_info_${historyId}`;
 
-  // Inject floating in-page side popup toast when enabled
-  if (settings.wakeToast !== false) {
+  const toastMode = settings.wakeToastMode || (settings.wakeToast === false ? 'off' : 'persistent');
+  let injectedOnActive = false;
+
+  if (toastMode !== 'off') {
     const resolvedTheme = settings.theme === 'light' ? 'light' : 'dark';
     const domainLabel = isBundle
       ? t('tabsCount', count)
@@ -487,9 +570,11 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
     const baseToastPayload = {
       isRtl: isAr,
       theme: resolvedTheme,
+      autoHide: toastMode === 'autohide',
+      iconUrl: chrome.runtime.getURL('icons/icon48.png'),
       headerText: isBundle
-        ? isAr ? `TabSnooze · ${count} تابات جاهزة` : `TabSnooze · ${count} tabs ready`
-        : isAr ? 'TabSnooze · حان موعد التاب' : 'TabSnooze · Tab Ready',
+        ? isAr ? `${count} تابات الآن` : `${count} tabs now`
+        : isAr ? 'الآن' : 'now',
       title: item.title || domainLabel,
       domain: domainLabel,
       note: item.note || '',
@@ -505,14 +590,13 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
     try {
       const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
       if (isInjectableWebTab(activeTab)) {
-        await injectWakeToastOnTab(activeTab.id, {
+        injectedOnActive = await injectWakeToastOnTab(activeTab.id, {
           ...baseToastPayload,
           showOpenButton: notifyOnly || activeTab.id !== firstTab?.id,
         });
       }
 
       if (!notifyOnly && isInjectableWebTab(firstTab) && firstTab.id !== activeTab?.id) {
-        // Slightly delay injection until newly created tab commits DOM
         setTimeout(() => {
           injectWakeToastOnTab(firstTab.id, {
             ...baseToastPayload,
@@ -525,16 +609,22 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
     }
   }
 
-  try {
-    await chrome.notifications.create(notifId, {
-      type: 'basic',
-      iconUrl: chrome.runtime.getURL('icons/icon128.png'),
-      title,
-      message,
-      priority: 2,
-    });
-  } catch {
-    // Notifications may be blocked at OS level
+  const osMode = settings.osNotification || 'fallback';
+  const shouldSendOsNotif =
+    osMode === 'always' || (osMode === 'fallback' && !injectedOnActive);
+
+  if (shouldSendOsNotif) {
+    try {
+      await chrome.notifications.create(notifId, {
+        type: 'basic',
+        iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+        title,
+        message,
+        priority: 2,
+      });
+    } catch {
+      // Notifications may be blocked at OS level
+    }
   }
 }
 
@@ -1145,6 +1235,38 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case 'OPEN_SHORTCUTS_PAGE':
         await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
         return { ok: true };
+
+      case 'TEST_WAKE_TOAST': {
+        const { settings } = await getAllState();
+        const isAr = settings.lang === 'ar';
+        const resolvedTheme = settings.theme === 'light' ? 'light' : 'dark';
+        const toastMode = settings.wakeToastMode || 'persistent';
+        const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+        if (!isInjectableWebTab(activeTab)) {
+          return { ok: false, reason: 'NOT_WEB_TAB' };
+        }
+        const ok = await injectWakeToastOnTab(activeTab.id, {
+          isRtl: isAr,
+          theme: resolvedTheme,
+          autoHide: toastMode === 'autohide',
+          isPreviewTest: true,
+          showOpenButton: true,
+          iconUrl: chrome.runtime.getURL('icons/icon48.png'),
+          headerText: isAr ? 'الآن' : 'now',
+          title: isAr
+            ? 'مراجعة عرض العميل — TabSnooze'
+            : 'Review Client Proposal — Sample Wake Alert',
+          domain: getDomainLabel(activeTab.url),
+          note: isAr
+            ? 'ده شكل التنبيه الجانبي جوه كروم — هيفضل ظاهر لحد ما تقفله أو تختار إجراء'
+            : 'This macOS-style banner stays until dismissed or auto-hides based on your settings.',
+          historyId: `preview_${Date.now()}`,
+          openLabel: isAr ? 'فتح التاب' : 'Open Tab',
+          snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
+          dismissLabel: isAr ? 'إغلاق' : 'Dismiss',
+        });
+        return { ok };
+      }
 
       case 'PROCESS_DUE_NOW':
         return processDueSnoozes({ fromStartup: false });

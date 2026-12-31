@@ -523,6 +523,7 @@
   padding: 5px 8px;
   font-size: 12px;
   min-width: 145px;
+  max-width: 195px;
 }
 
 .setting-check {
@@ -537,6 +538,18 @@
   accent-color: var(--accent);
   width: 15px;
   height: 15px;
+}
+
+.setting-test-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.test-toast-hint {
+  font-size: 11px;
+  color: var(--warning);
 }
 
 .shortcuts-desc {

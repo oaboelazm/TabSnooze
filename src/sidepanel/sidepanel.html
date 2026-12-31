@@ -141,15 +141,33 @@
         <label class="setting-row">
           <span data-i18n="settingWakeMode">When tab wakes up</span>
           <select id="setWakeBehavior">
-            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + popup alert</option>
-            <option value="notify-only" data-i18n="wakeNotifyOnly">Popup alert only (open on click)</option>
+            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + side alert</option>
+            <option value="notify-only" data-i18n="wakeNotifyOnly">Side alert only (open on click)</option>
           </select>
         </label>
 
-        <label class="setting-check">
-          <input id="setWakeToast" type="checkbox" />
-          <span data-i18n="settingWakeToast">Show floating side popup inside active tab on wake-up</span>
+        <label class="setting-row">
+          <span data-i18n="settingWakeToastMode">Chrome side popup</span>
+          <select id="setWakeToastMode">
+            <option value="persistent" data-i18n="wakeToastPersistent">Stay until dismissed</option>
+            <option value="autohide" data-i18n="wakeToastAutohide">Auto-hide (10s)</option>
+            <option value="off" data-i18n="wakeToastOff">Disabled</option>
+          </select>
         </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingOsNotif">Windows / OS alerts</span>
+          <select id="setOsNotification">
+            <option value="fallback" data-i18n="osNotifFallback">Fallback only</option>
+            <option value="always" data-i18n="osNotifAlways">Always send</option>
+            <option value="off" data-i18n="osNotifOff">Disabled</option>
+          </select>
+        </label>
+
+        <div class="setting-test-row">
+          <button id="testWakeToastBtn" type="button" class="btn-ghost" data-i18n="testWakeToastBtn">Preview Side Popup</button>
+          <span id="testWakeToastHint" class="test-toast-hint hidden" data-i18n="testWakeToastHint"></span>
+        </div>
 
         <label class="setting-check">
           <input id="setKeepTabOpen" type="checkbox" />

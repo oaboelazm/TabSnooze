@@ -20,7 +20,9 @@ export const DEFAULT_SETTINGS = {
   dateFormat: 'dd/mm/yyyy', // 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd' | 'text'
   timeFormat: '12h',        // '12h' | '24h'
   wakeBehavior: 'auto-open',   // 'auto-open' | 'notify-only'
-  wakeToast: true,             // Show floating side popup inside active/woken web tab
+  wakeToast: true,             // Legacy compatibility flag
+  wakeToastMode: 'persistent', // 'persistent' | 'autohide' | 'off'
+  osNotification: 'fallback',  // 'fallback' | 'always' | 'off'
   overdueBehavior: 'auto-open', // 'auto-open' | 'digest'
   keepTabOpen: false,
   skipIfAlreadyOpen: true,

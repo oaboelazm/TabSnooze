@@ -41,7 +41,10 @@ const el = {
   setWeekendStart: document.getElementById('setWeekendStart'),
   setWeekStart: document.getElementById('setWeekStart'),
   setWakeBehavior: document.getElementById('setWakeBehavior'),
-  setWakeToast: document.getElementById('setWakeToast'),
+  setWakeToastMode: document.getElementById('setWakeToastMode'),
+  setOsNotification: document.getElementById('setOsNotification'),
+  testWakeToastBtn: document.getElementById('testWakeToastBtn'),
+  testWakeToastHint: document.getElementById('testWakeToastHint'),
   setKeepTabOpen: document.getElementById('setKeepTabOpen'),
   setSkipDup: document.getElementById('setSkipDup'),
   setShowBadge: document.getElementById('setShowBadge'),
@@ -113,7 +116,8 @@ function syncSettingsControls(settings) {
   el.setWeekendStart.value = String(settings.weekendStartDay);
   el.setWeekStart.value = String(settings.weekStartDay);
   el.setWakeBehavior.value = settings.wakeBehavior;
-  el.setWakeToast.checked = settings.wakeToast !== false;
+  el.setWakeToastMode.value = settings.wakeToastMode || (settings.wakeToast === false ? 'off' : 'persistent');
+  el.setOsNotification.value = settings.osNotification || 'fallback';
   el.setKeepTabOpen.checked = Boolean(settings.keepTabOpen);
   el.setSkipDup.checked = Boolean(settings.skipIfAlreadyOpen);
   el.setShowBadge.checked = Boolean(settings.showBadge);
@@ -590,7 +594,9 @@ async function persistSettingsFromUI() {
     weekendStartDay: Number(el.setWeekendStart.value),
     weekStartDay: Number(el.setWeekStart.value),
     wakeBehavior: el.setWakeBehavior.value,
-    wakeToast: el.setWakeToast.checked,
+    wakeToastMode: el.setWakeToastMode.value,
+    wakeToast: el.setWakeToastMode.value !== 'off',
+    osNotification: el.setOsNotification.value,
     keepTabOpen: el.setKeepTabOpen.checked,
     skipIfAlreadyOpen: el.setSkipDup.checked,
     showBadge: el.setShowBadge.checked,
@@ -667,6 +673,11 @@ el.openShortcutsPageBtn.addEventListener('click', async () => {
   await chrome.runtime.sendMessage({ type: 'OPEN_SHORTCUTS_PAGE' });
 });
 
+el.testWakeToastBtn.addEventListener('click', async () => {
+  const res = await chrome.runtime.sendMessage({ type: 'TEST_WAKE_TOAST' });
+  el.testWakeToastHint.classList.toggle('hidden', Boolean(res?.ok));
+});
+
 [
   el.setLang,
   el.setTheme,
@@ -678,7 +689,8 @@ el.openShortcutsPageBtn.addEventListener('click', async () => {
   el.setWeekendStart,
   el.setWeekStart,
   el.setWakeBehavior,
-  el.setWakeToast,
+  el.setWakeToastMode,
+  el.setOsNotification,
   el.setKeepTabOpen,
   el.setSkipDup,
   el.setShowBadge,
