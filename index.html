@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark" data-accent="indigo">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabSnooze — Snooze Browser Tabs Like Alerts</title>
+  <meta name="description" content="Snooze browser tabs like Alerts. Save gigabytes of RAM, eliminate visual distraction, and organize your time with scheduled cross-tab reminders, notes, and workspace bundles. 100% free & local." />
+  <meta property="og:title" content="TabSnooze — Snooze Browser Tabs Like Alerts" />
+  <meta property="og:description" content="Free gigabytes of RAM, cut tab clutter, and organize your time—100% local, zero accounts, zero tracking." />
+  <meta property="og:image" content="assets/screenshots/cross-tab-alerts.png" />
+  <link rel="icon" type="image/png" href="assets/icon128.png" />
+  <link rel="stylesheet" href="styles/main.css?v=1.2.4" />
+</head>
+<body>
+  <!-- Scroll Progress Bar -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Ambient Depth Stage -->
+  <div class="ambient-layer" aria-hidden="true">
+    <div class="grid-backdrop"></div>
+    <div class="orb orb-1" data-parallax="0.22"></div>
+    <div class="orb orb-2" data-parallax="-0.16"></div>
+    <div class="orb orb-3" data-parallax="0.14"></div>
+  </div>
+
+  <!-- Floating Glass Navbar -->
+  <header class="navbar-wrap">
+    <nav class="navbar">
+      <a href="#top" class="brand">
+        <img src="assets/icon128.png" alt="TabSnooze" width="28" height="28" class="brand-logo" />
+        <span class="brand-name">TabSnooze</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#story" data-i18n="navStory">The Story</a>
+        <a href="#mockups" data-i18n="navFeatures">Product Tour</a>
+        <a href="#playground" data-i18n="navDemo">Live Sandbox</a>
+        <a href="#privacy" data-i18n="navPrivacy">Privacy</a>
+        <a href="#install" data-i18n="navInstall">Install</a>
+      </div>
+
+      <div class="nav-controls">
+        <button id="langToggleBtn" type="button" class="pill-btn" title="Switch Language">عربي</button>
+        <button id="themeToggleBtn" type="button" class="icon-pill" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+        <a href="https://github.com/oaboelazm/TabSnooze" target="_blank" rel="noopener noreferrer" class="pill-btn hide-sm">GitHub</a>
+        <a href="#install" class="cta-sm" data-i18n="navCta">Get Free</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+    <!-- CHAPTER 0: CLEAN HERO WITH FULL INTERACTIVE CHROME WORKSPACE & CTA BELOW -->
+    <section class="hero-section">
+      <div class="container hero-inner">
+        <h1 class="hero-title" data-i18n="heroTitle">Snooze Browser Tabs Like Alerts.</h1>
+        <p class="hero-sub" data-i18n="heroSub">
+          Close dozens of distracting tabs without fear of losing them. Reclaim gigabytes of RAM, eliminate visual noise, and let every tab return right on schedule with your personal note.
+        </p>
+
+        <!-- Live Animated Chrome Workspace Mockup -->
+        <div class="hero-mockup-wrap" data-parallax="0.04">
+          <div class="workspace-stage spotlight-card">
+            <!-- Live Browser Telemetry Strip -->
+            <div class="workspace-telemetry-bar" dir="ltr">
+              <div class="mb-left">
+                <span class="ws-status-dot"></span>
+                <strong data-i18n="heroWsName">Chrome Focus Monitor</strong>
+                <span class="ws-tabs-badge" id="heroTabCount">42 Open Tabs</span>
+              </div>
+              <div class="mb-right">
+                <span class="mb-ram" id="heroLiveRam">RAM: 3.8 GB</span>
+                <span class="ws-focus-badge" id="heroFocusState">Distraction: High</span>
+              </div>
+            </div>
+
+            <!-- Browser Window -->
+            <div class="chrome-window">
+              <div class="chrome-top-strip" dir="ltr">
+                <div class="traffic-lights"><span></span><span></span><span></span></div>
+                <div class="chrome-tabs-animated" id="heroAnimatedTabs">
+                  <div class="c-tab keep active"><span class="c-dot indigo"></span><span data-i18n="heroKeepTab">oaboelazm/TabSnooze</span></div>
+                  <div class="c-tab snooze-victim" data-v="1"><span class="c-dot amber"></span><span>oaboelazm.github.io</span></div>
+                  <div class="c-tab snooze-victim" data-v="2"><span class="c-dot emerald"></span><span>Chrome Web Store</span></div>
+                  <div class="c-tab snooze-victim" data-v="3"><span class="c-dot rose"></span><span>Edge Partner Center</span></div>
+                  <div class="c-tab snooze-victim" data-v="4"><span class="c-dot blue"></span><span>MV3 Alarms API</span></div>
+                  <div class="c-tab snooze-victim" data-v="5"><span class="c-dot violet"></span><span>Storage API Docs</span></div>
+                  <div class="c-tab snooze-extra" id="heroExtraCount">+36</div>
+                </div>
+              </div>
+
+              <div class="chrome-omnibox" dir="ltr">
+                <div class="omni-nav">‹ › ↻</div>
+                <div class="omni-url">https://github.com/oaboelazm/TabSnooze</div>
+                <div class="omni-ext-btn" id="heroExtIcon">
+                  <img src="assets/icon128.png" alt="" width="18" height="18" />
+                  <span class="omni-badge" id="heroBadgeCount">3</span>
+                </div>
+              </div>
+
+              <div class="chrome-viewport">
+                <!-- Left Webpage Content Skeleton -->
+                <div class="webpage-content">
+                  <span class="wp-chip" data-i18n="heroPageChip">Clean Focus Workspace</span>
+                  <h2 data-i18n="heroPageTitle">Finally, a calm browser without 47 tiny mystery icons.</h2>
+                  <p data-i18n="heroPageSub">Hit Alt+S to snooze distracting tabs with context notes. Reclaim RAM now, and get crisp cross-tab alerts right when you’re ready.</p>
+                  <div class="kbd-combo" dir="ltr">
+                    <kbd id="kbdAlt">Alt</kbd><span>+</span><kbd id="kbdS">S</kbd>
+                    <span class="kbd-caption" id="heroActionStatus" dir="auto" data-i18n="heroCycle1">Pressing Alt+S to snooze 5 distracting tabs...</span>
+                  </div>
+                </div>
+
+                <!-- Floating Live Popup Inside Browser Mockup -->
+                <div class="hero-popup-card" id="heroPopupMockup">
+                  <div class="hp-head">
+                    <div class="hp-brand">
+                      <img src="assets/icon128.png" alt="" width="18" height="18" />
+                      <span>TabSnooze</span>
+                    </div>
+                    <div class="hp-tabs" dir="ltr">
+                      <span class="active">Snooze</span>
+                      <span>Timeline</span>
+                      <span>Settings</span>
+                    </div>
+                  </div>
+                  <div class="hp-target">
+                    <strong data-i18n="hpTargetTitle">TabSnooze · Store Release</strong>
+                    <span dir="ltr">oaboelazm.github.io</span>
+                  </div>
+                  <div class="hp-note" data-i18n="hpNote">📝 Upload Web Store screenshots &amp; ZIP</div>
+                  <div class="hp-grid">
+                    <div class="hp-tile"><strong>⚡ 30m</strong><small>2:12 PM</small></div>
+                    <div class="hp-tile"><strong>🕒 2h</strong><small>3:42 PM</small></div>
+                    <div class="hp-tile"><strong>🌙 Evening</strong><small>7:00 PM</small></div>
+                    <div class="hp-tile selected" id="heroSelectedTile"><strong>☀️ Tomorrow</strong><small>9:00 AM</small></div>
+                  </div>
+                </div>
+
+                <!-- Live Persistent Alert Inside Hero Mockup -->
+                <div class="hero-alert-toast" id="heroToastMockup">
+                  <img src="assets/icon128.png" alt="" width="32" height="32" />
+                  <div class="hm-body">
+                    <div class="hm-top"><strong>TabSnooze</strong> · <span data-i18n="visNow">now</span></div>
+                    <div class="hm-title" data-i18n="hpTargetTitle">TabSnooze · Store Release</div>
+                    <div class="hm-note" data-i18n="hpNote">📝 Upload Web Store screenshots &amp; ZIP</div>
+                    <div class="hm-btns">
+                      <span class="hm-prim" data-i18n="visOpenTab">Open Tab</span>
+                      <span class="hm-sec" dir="ltr">+30m</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CTA Buttons Cleanly Placed Below Animation -->
+        <div class="hero-cta-footer">
+          <div class="hero-actions">
+            <a href="#install" class="btn-primary-lg magnetic" data-i18n="heroPrimaryCta">Install Free Extension</a>
+            <a href="#playground" class="btn-glass-lg magnetic" data-i18n="heroSecondaryCta">Try Live Demo</a>
+          </div>
+          <div class="trust-strip">
+            <span data-i18n="trust1">Chrome Web Store · Edge Add-ons · Brave · Arc</span>
+            <span class="dot">·</span>
+            <span data-i18n="trust2">100% Free &amp; Local</span>
+            <span class="dot">·</span>
+            <span data-i18n="trust3">Open Source (MIT)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE PRODUCTIVITY BENEFITS: RAM · FOCUS · TIME -->
+    <section id="benefits" class="benefits-section">
+      <div class="container">
+        <div class="benefits-grid">
+          <article class="benefit-card spotlight-card">
+            <div class="benefit-top">
+              <span class="benefit-icon">⚡</span>
+              <span class="benefit-metric" data-i18n="b1Metric">Up to 75% Less RAM</span>
+            </div>
+            <h3 data-i18n="b1Title">Frees Memory &amp; Battery</h3>
+            <p data-i18n="b1Desc">Idle background tabs silently hog gigabytes of RAM and drain battery. Snooze them away immediately without losing a single link.</p>
+          </article>
+
+          <article class="benefit-card spotlight-card">
+            <div class="benefit-top">
+              <span class="benefit-icon">🎯</span>
+              <span class="benefit-metric" data-i18n="b2Metric">Zero Tab Clutter</span>
+            </div>
+            <h3 data-i18n="b2Title">Cuts Visual Distraction</h3>
+            <p data-i18n="b2Desc">Trade a cramped strip of 45 mystery icons for a quiet workspace so your brain focuses solely on the task in front of you.</p>
+          </article>
+
+          <article class="benefit-card spotlight-card">
+            <div class="benefit-top">
+              <span class="benefit-icon">🗓️</span>
+              <span class="benefit-metric" data-i18n="b3Metric">Time-Blocked Alerts</span>
+            </div>
+            <h3 data-i18n="b3Title">Organizes Your Day</h3>
+            <p data-i18n="b3Desc">Batch morning standup workspaces, set workday routines, and attach personal context notes so you always know why a tab returned.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 1: SCROLL STORYTELLING (UNIFIED MORPHING BROWSER STAGE) -->
+    <section id="story" class="story-section">
+      <div class="container">
+        <div class="section-intro">
+          <span class="eyebrow" data-i18n="storyEyebrow">The Everyday Browser Trap</span>
+          <h2 class="section-title" data-i18n="storyTitle">Why Do We Keep 50 Tabs Open?</h2>
+        </div>
+
+        <div class="story-grid">
+          <div class="story-sticky-col">
+            <div class="story-stage-device spotlight-card">
+              <div class="ss-topbar" dir="ltr">
+                <div class="traffic-lights"><span></span><span></span><span></span></div>
+                <div class="ss-step-pills">
+                  <button type="button" class="ss-pill active" data-jump-act="1">01</button>
+                  <button type="button" class="ss-pill" data-jump-act="2">02</button>
+                  <button type="button" class="ss-pill" data-jump-act="3">03</button>
+                </div>
+                <span class="ss-ram-badge danger" id="storyRamBadge">4.3 GB RAM</span>
+              </div>
+
+              <div class="ss-canvas">
+                <!-- Visual State 1 -->
+                <div class="story-visual-state active" data-act-visual="1">
+                  <div class="chaos-strip" dir="ltr">
+                    <span>Git</span><span>Fig</span><span>Lin</span><span>Str</span><span>YT</span><span>MDN</span><span>Gml</span><span>Cal</span><span>Doc</span><span>Aws</span><span>Red</span><span>+36</span>
+                  </div>
+                  <div class="chaos-windows">
+                    <div class="cw-bar" style="width:92%"></div>
+                    <div class="cw-bar" style="width:74%"></div>
+                    <div class="cw-bar" style="width:86%"></div>
+                  </div>
+                  <p class="vis-caption" data-i18n="visAct1Cap">Tiny mystery favicons everywhere. Afraid to close anything.</p>
+                </div>
+
+                <!-- Visual State 2 -->
+                <div class="story-visual-state" data-act-visual="2">
+                  <div class="vis-graveyard">
+                    <div class="grave-folder">
+                      <span class="grave-icon">📁</span>
+                      <div>
+                        <strong data-i18n="visGraveTitle">Read Later (318 links)</strong>
+                        <small data-i18n="visGraveSub">Last opened: 4 months ago</small>
+                      </div>
+                    </div>
+                    <div class="grave-items">
+                      <div>How to configure Redis cluster...</div>
+                      <div>Best hotels in Alexandria...</div>
+                      <div>React 19 compiler deep dive...</div>
+                    </div>
+                  </div>
+                  <p class="vis-caption" data-i18n="visAct2Cap">Bookmarks become a quiet graveyard of forgotten intentions.</p>
+                </div>
+
+                <!-- Visual State 3 -->
+                <div class="story-visual-state" data-act-visual="3">
+                  <div class="calm-strip" dir="ltr">
+                    <span class="calm-active" data-i18n="heroKeepTab">Current Work · Docs</span>
+                    <span class="calm-saved" data-i18n="visSavedChip">12 tabs snoozed safely ✓</span>
+                  </div>
+                  <div class="vis-toast-card">
+                    <img src="assets/icon128.png" alt="" width="34" height="34" />
+                    <div class="vis-toast-body">
+                      <div class="vis-toast-meta"><strong>TabSnooze</strong> · <span data-i18n="visNow">now</span></div>
+                      <div class="vis-toast-title" data-i18n="visToastTitle">TabSnooze · Live Website</div>
+                      <div class="vis-toast-note" data-i18n="visToastNote">📝 Verify RTL layout &amp; Chrome Web Store link</div>
+                      <div class="vis-toast-btns">
+                        <span class="vt-primary" data-i18n="visOpenTab">Open Tab</span>
+                        <span class="vt-ghost" dir="ltr">+30m</span>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="vis-caption" data-i18n="visAct3Cap">Calm browser now. Exact reminder later — with your context note intact.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-steps-col">
+            <article class="story-beat active" data-act="1">
+              <span class="beat-num">01</span>
+              <h3 data-i18n="beat1Title">The Fear of Closing</h3>
+              <p data-i18n="beat1Body">
+                You find a great article, an invoice to pay Friday, or a pull request to review tomorrow. You’re afraid that closing the tab means forgetting it forever—so you leave 40 tabs running in the background.
+              </p>
+            </article>
+
+            <article class="story-beat" data-act="2">
+              <span class="beat-num">02</span>
+              <h3 data-i18n="beat2Title">Bookmarks Don’t Tap You on the Shoulder</h3>
+              <p data-i18n="beat2Body">
+                Bookmarking or stashing tabs into list extensions feels tidy for five minutes—until 300 links pile up in a folder you never remember to open. Static lists have no sense of time.
+              </p>
+            </article>
+
+            <article class="story-beat" data-act="3">
+              <span class="beat-num">03</span>
+              <h3 data-i18n="beat3Title">Snooze Browser Tabs Like Alerts. Revisit With Context.</h3>
+              <p data-i18n="beat3Body">
+                Press <strong>Alt+S</strong>, attach a one-line note on <em>why</em> you care, and pick when it should return. TabSnooze closes the tab immediately to reclaim RAM and clear mental noise—then surfaces a persistent in-browser alert right on schedule across every tab you view.
+              </p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 2: CRAFTED INTERACTIVE DEVICE MOCKUPS -->
+    <section id="mockups" class="showcase-section">
+      <div class="container">
+        <div class="section-intro">
+          <span class="eyebrow" data-i18n="showEyebrow">Product Tour</span>
+          <h2 class="section-title" data-i18n="showTitle">Designed for Speed, Focus &amp; Total Control</h2>
+          <p class="section-desc" data-i18n="showDesc">Every detail—from keyboard shortcuts to persistent cross-tab alerts—is engineered to save memory, reduce distraction, and organize your workflow.</p>
+        </div>
+
+        <div class="tour-stack">
+          <!-- Mockup Row 1: Cross-Tab Alert Simulator -->
+          <div class="tour-card spotlight-card">
+            <div class="tour-copy">
+              <span class="tour-tag" data-i18n="m1Tag">Cross-Tab Awareness</span>
+              <h3 data-i18n="bento4Title">Floating Alerts That Follow Your Work</h3>
+              <p data-i18n="bento4Desc">Switch between tabs while working—your frosted reminder stays quietly anchored in the corner with a live ticking timer (now → 2m ago) until you click Open Tab, Snooze +30m, or Dismiss.</p>
+              <div class="tour-mini-controls" id="tourTabSwitcher">
+                <button type="button" class="mini-switch active" data-tab-name="github.com/oaboelazm/TabSnooze">GitHub Repo</button>
+                <button type="button" class="mini-switch" data-tab-name="oaboelazm.github.io/TabSnooze">Live Site</button>
+                <button type="button" class="mini-switch" data-tab-name="developer.chrome.com/docs/extensions/mv3">Chrome Docs</button>
+              </div>
+            </div>
+
+            <div class="tour-mockup">
+              <div class="desktop-frame">
+                <div class="df-bar" dir="ltr">
+                  <div class="traffic-lights"><span></span><span></span><span></span></div>
+                  <div class="df-url" id="tourActiveUrl">https://github.com/oaboelazm/TabSnooze</div>
+                </div>
+                <div class="df-body">
+                  <div class="df-skeleton">
+                    <div class="sk-line lg"></div>
+                    <div class="sk-line md"></div>
+                    <div class="sk-line sm"></div>
+                  </div>
+                  <div class="df-alert-card">
+                    <img src="assets/icon128.png" alt="" width="34" height="34" />
+                    <div>
+                      <div class="df-b-meta"><strong>TabSnooze</strong> · <span id="tourLiveAge">2m ago</span></div>
+                      <div class="df-b-title" data-i18n="visToastTitle">TabSnooze · Live Website</div>
+                      <div class="df-b-note" data-i18n="visToastNote">📝 Verify RTL layout &amp; Chrome Web Store link</div>
+                      <div class="df-b-btns">
+                        <span class="vt-primary" data-i18n="visOpenTab">Open Tab</span>
+                        <span class="vt-ghost" dir="ltr">+30m</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mockup Row 2: Live Theme & Preset Customizer + Real Preview -->
+          <div class="tour-card reverse spotlight-card">
+            <div class="tour-copy">
+              <span class="tour-tag" data-i18n="m2Tag">Unlimited Customization</span>
+              <h3 data-i18n="bento3Title">Everything Adapts to Your Workflow</h3>
+              <p data-i18n="bento3Desc">Rename or hide presets, switch DD/MM/YYYY or MM/DD/YYYY, pick 12h or 24h clocks, customize 5 accent colors, set Fri–Sat or Sat–Sun weekends, and toggle English or العربية RTL.</p>
+              <div class="tour-mini-controls" id="tourScreenSelect">
+                <button type="button" class="mini-switch active" data-shot="assets/screenshots/popup-snooze.png" data-i18n="shotSnooze">Quick Snooze</button>
+                <button type="button" class="mini-switch" data-shot="assets/screenshots/popup-timeline.png" data-i18n="shotTimeline">Timeline &amp; Notes</button>
+                <button type="button" class="mini-switch" data-shot="assets/screenshots/popup-settings.png" data-i18n="shotSettings">Customize</button>
+                <button type="button" class="mini-switch" data-shot="assets/screenshots/popup-light-emerald.png" data-i18n="shotLight">Light Emerald</button>
+                <button type="button" class="mini-switch" data-shot="assets/screenshots/sidepanel-arabic-rtl.png" data-i18n="shotArabic">العربية RTL</button>
+              </div>
+            </div>
+
+            <div class="tour-mockup">
+              <div class="chrome-popup-scene" id="tourChromeScene">
+                <div class="cps-bar" dir="ltr">
+                  <div class="traffic-lights"><span></span><span></span><span></span></div>
+                  <div class="cps-url">https://oaboelazm.github.io/TabSnooze/</div>
+                  <div class="cps-ext-pin">
+                    <img src="assets/icon128.png" alt="" width="16" height="16" />
+                    <span>3</span>
+                  </div>
+                </div>
+                <div class="cps-stage" id="tourStageCanvas">
+                  <div class="cps-bg-page" aria-hidden="true">
+                    <div class="sk-line lg"></div>
+                    <div class="sk-line md"></div>
+                    <div class="sk-line sm"></div>
+                    <div class="sk-line md"></div>
+                  </div>
+                  <div class="cps-floating-shot" id="tourFloatingShot">
+                    <img id="tourShotImg" src="assets/screenshots/popup-snooze.png" alt="TabSnooze Live Extension Preview" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 3: INTERACTIVE LIVE SANDBOX -->
+    <section id="playground" class="playground-section">
+      <div class="container">
+        <div class="section-intro">
+          <span class="eyebrow" data-i18n="demoEyebrow">Interactive Sandbox</span>
+          <h2 class="section-title" data-i18n="demoTitle">Try TabSnooze Right Here</h2>
+          <p class="section-desc" data-i18n="demoDesc">
+            Pick a sample tab, choose your accent color, snooze it with a note, test Preview vs. Open &amp; Clear, or trigger a live cross-tab wake alert.
+          </p>
+        </div>
+
+        <div class="playground-shell spotlight-card" id="playgroundShell">
+          <div class="pg-col pg-controls">
+            <div class="pg-label" data-i18n="pgStep1">1. Pick a tab to snooze</div>
+            <div class="pg-tab-choices" id="pgTabChoices">
+              <button type="button" class="pg-choice active" data-title="oaboelazm/TabSnooze — Store Release v1.2" data-domain="github.com" data-default-note="Upload Web Store screenshots &amp; ZIP package">GitHub Repo</button>
+              <button type="button" class="pg-choice" data-title="TabSnooze — Official Showcase" data-domain="oaboelazm.github.io" data-default-note="Verify Arabic RTL layout &amp; performance">Official Site</button>
+              <button type="button" class="pg-choice" data-title="Chrome MV3: chrome.alarms API" data-domain="developer.chrome.com" data-default-note="Review background alarm wake edge cases">Chrome MV3 Docs</button>
+            </div>
+
+            <label class="pg-field">
+              <span data-i18n="pgStep2">2. Add a quick context note</span>
+              <input id="pgNoteInput" type="text" maxlength="90" value="Upload Web Store screenshots &amp; ZIP package" />
+            </label>
+
+            <div class="pg-row-between">
+              <span class="pg-label" data-i18n="pgAccent">Theme Accent</span>
+              <div class="pg-swatches" id="pgSwatches">
+                <button type="button" class="pg-swatch active" data-accent="indigo" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)" aria-label="Indigo"></button>
+                <button type="button" class="pg-swatch" data-accent="blue" style="background:linear-gradient(135deg,#3b82f6,#06b6d4)" aria-label="Blue"></button>
+                <button type="button" class="pg-swatch" data-accent="emerald" style="background:linear-gradient(135deg,#10b981,#14b8a6)" aria-label="Emerald"></button>
+                <button type="button" class="pg-swatch" data-accent="rose" style="background:linear-gradient(135deg,#f43f5e,#ec4899)" aria-label="Rose"></button>
+                <button type="button" class="pg-swatch" data-accent="amber" style="background:linear-gradient(135deg,#f59e0b,#f97316)" aria-label="Amber"></button>
+              </div>
+            </div>
+
+            <div class="pg-label" data-i18n="pgStep3">3. Snooze it</div>
+            <div class="pg-presets" id="pgPresets">
+              <button type="button" class="pg-preset" data-when="in 30m" data-i18n="pgPreset30">⚡ Quick Nap (30m)</button>
+              <button type="button" class="pg-preset" data-when="Today · 7 PM" data-i18n="pgPresetEv">🌙 This Evening</button>
+              <button type="button" class="pg-preset" data-when="Tomorrow · 9 AM" data-i18n="pgPresetTom">☀️ Tomorrow 9 AM</button>
+            </div>
+          </div>
+
+          <div class="pg-col pg-timeline">
+            <div class="pg-tl-head">
+              <strong data-i18n="pgTlTitle">Simulated Timeline</strong>
+              <button type="button" id="pgTriggerWakeBtn" class="pg-wake-btn" data-i18n="pgTriggerWake">Trigger Wake Banner</button>
+            </div>
+            <div id="pgList" class="pg-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 4: PRIVACY & FREE FOREVER -->
+    <section id="privacy" class="privacy-section">
+      <div class="container">
+        <div class="privacy-card spotlight-card">
+          <span class="eyebrow" data-i18n="privEyebrow">Our Promise</span>
+          <h2 class="section-title" data-i18n="privTitle">100% Free. 100% Local. Zero Data Harvest.</h2>
+          <p class="privacy-lead" data-i18n="privLead">
+            Too many productivity extensions gate basic snooze times behind monthly subscriptions or quietly sell your browsing history. TabSnooze was built to stay completely free, open source, and private on your own machine.
+          </p>
+
+          <div class="priv-pillars">
+            <div class="priv-pillar">
+              <strong data-i18n="pp1Num">0 Bytes</strong>
+              <span data-i18n="pp1Desc">Uploaded to any cloud server</span>
+            </div>
+            <div class="priv-pillar">
+              <strong data-i18n="pp2Num">$0 Forever</strong>
+              <span data-i18n="pp2Desc">No pro paywalls on recurring tabs or bundles</span>
+            </div>
+            <div class="priv-pillar">
+              <strong data-i18n="pp3Num">0 Trackers</strong>
+              <span data-i18n="pp3Desc">No analytics SDKs, no ads, no accounts</span>
+            </div>
+            <div class="priv-pillar">
+              <strong data-i18n="pp4Num">Open Source</strong>
+              <span data-i18n="pp4Desc">MIT-licensed code you can audit on GitHub</span>
+            </div>
+          </div>
+
+          <div class="policy-box">
+            <h3 data-i18n="policyTitle">Privacy Policy (Chrome Web Store Disclosure)</h3>
+            <p data-i18n="policyBody">
+              TabSnooze stores all snoozed URLs, titles, notes, schedules, and preferences strictly locally via Chrome’s <code>chrome.storage.local</code> API. It makes zero external network requests and never collects, reads, or transmits webpage content, cookies, passwords, or personal data. Permissions are used exclusively to snooze, reopen, and display local wake reminders.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 5: OFFICIAL STORES & MULTI-BROWSER AVAILABILITY -->
+    <section id="install" class="install-section">
+      <div class="container">
+        <div class="section-intro">
+          <span class="eyebrow" data-i18n="instEyebrow">Official Browser Stores · v1.2.0</span>
+          <h2 class="section-title" data-i18n="instTitle">Install Across Official Browser Stores</h2>
+          <p class="section-desc" data-i18n="instDesc">
+            Engineered natively for Google Chrome Web Store, Microsoft Edge Add-ons, Brave, Arc, Opera, Vivaldi, and a dedicated Firefox build—get official 1-click store installs or load v1.2.0 directly today.
+          </p>
+        </div>
+
+        <div class="store-grid">
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="store-card spotlight-card ready" data-store-link="chrome">
+            <div class="store-head">
+              <div class="store-icon">
+                <img src="assets/logos/chrome.svg" alt="Google Chrome" width="24" height="24" />
+              </div>
+              <span class="store-status" data-i18n="stCwsStatus">Launching on Store · v1.2.0</span>
+            </div>
+            <h3>Chrome Web Store</h3>
+            <p data-i18n="stCwsDesc">Official Manifest V3 package for Google Chrome, Brave, Arc &amp; Chromium.</p>
+            <span class="store-btn-pill"><span data-i18n="stBtnChrome">Open Chrome Store Page</span> <span aria-hidden="true">↗</span></span>
+          </a>
+
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="store-card spotlight-card ready" data-store-link="edge">
+            <div class="store-head">
+              <div class="store-icon">
+                <img src="assets/logos/edge.svg" alt="Microsoft Edge" width="24" height="24" />
+              </div>
+              <span class="store-status" data-i18n="stEdgeStatus">Store Package Ready</span>
+            </div>
+            <h3>Microsoft Edge Add-ons</h3>
+            <p data-i18n="stEdgeDesc">Full Side Panel, keyboard shortcuts &amp; Windows native support.</p>
+            <span class="store-btn-pill"><span data-i18n="stBtnEdge">Open Edge Add-ons</span> <span aria-hidden="true">↗</span></span>
+          </a>
+
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="store-card spotlight-card ready" data-store-link="opera">
+            <div class="store-head">
+              <div class="store-icon duo">
+                <img src="assets/logos/opera.svg" alt="Opera" width="20" height="20" />
+                <img src="assets/logos/brave.svg" alt="Brave" width="19" height="19" />
+              </div>
+              <span class="store-status" data-i18n="stOperaStatus">Chromium Compatible</span>
+            </div>
+            <h3>Opera · Brave · Arc · Vivaldi</h3>
+            <p data-i18n="stOperaDesc">Runs cleanly across Opera Add-ons, Brave, Arc, and Vivaldi.</p>
+            <span class="store-btn-pill"><span data-i18n="stBtnOpera">Open Store Package</span> <span aria-hidden="true">↗</span></span>
+          </a>
+
+          <a href="https://github.com/oaboelazm/TabSnooze#official-stores--browser-support" target="_blank" rel="noopener noreferrer" class="store-card spotlight-card roadmap" data-store-link="firefox">
+            <div class="store-head">
+              <div class="store-icon">
+                <img src="assets/logos/firefox.svg" alt="Mozilla Firefox" width="24" height="24" />
+              </div>
+              <span class="store-status muted" data-i18n="stFfStatus">Official Port Planned</span>
+            </div>
+            <h3>Firefox Add-ons (AMO)</h3>
+            <p data-i18n="stFfDesc">Sidebar API adapter queued next so Firefox users get parity too.</p>
+            <span class="store-btn-pill muted"><span data-i18n="stBtnFirefox">View Firefox Roadmap</span> <span aria-hidden="true">↗</span></span>
+          </a>
+        </div>
+
+        <div class="install-steps">
+          <div class="inst-card spotlight-card">
+            <span class="inst-num">1</span>
+            <h3 data-i18n="inst1Title">Get the v1.2.0 Package</h3>
+            <p data-i18n="inst1Desc">Install from your browser store once live—or download the signed v1.2.0 ZIP right now from GitHub.</p>
+          </div>
+          <div class="inst-card spotlight-card">
+            <span class="inst-num">2</span>
+            <h3 data-i18n="inst2Title">Open Extensions Page</h3>
+            <p data-i18n="inst2Desc">For early manual install: open <code>chrome://extensions</code> (or <code>edge://extensions</code>) and enable <strong>Developer mode</strong>.</p>
+          </div>
+          <div class="inst-card spotlight-card">
+            <span class="inst-num">3</span>
+            <h3 data-i18n="inst3Title">Load Unpacked &amp; Pin</h3>
+            <p data-i18n="inst3Desc">Select the <code>TabSnooze</code> folder, pin it to your toolbar, and press <code>Alt+S</code> on any tab!</p>
+          </div>
+        </div>
+
+        <div class="store-quick-bar">
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="btn-store-bottom magnetic" data-store-link="chrome">
+            <img src="assets/logos/chrome.svg" alt="" width="20" height="20" />
+            <span data-i18n="btnStoreChrome">Chrome Web Store</span>
+          </a>
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="btn-store-bottom magnetic" data-store-link="edge">
+            <img src="assets/logos/edge.svg" alt="" width="20" height="20" />
+            <span data-i18n="btnStoreEdge">Edge Add-ons</span>
+          </a>
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer" class="btn-store-bottom magnetic" data-store-link="opera">
+            <img src="assets/logos/opera.svg" alt="" width="20" height="20" />
+            <span data-i18n="btnStoreOpera">Opera / Brave / Arc</span>
+          </a>
+          <a href="https://github.com/oaboelazm/TabSnooze#official-stores--browser-support" target="_blank" rel="noopener noreferrer" class="btn-store-bottom magnetic" data-store-link="firefox">
+            <img src="assets/logos/firefox.svg" alt="" width="20" height="20" />
+            <span data-i18n="btnStoreFirefox">Firefox Add-ons</span>
+          </a>
+        </div>
+
+        <div class="install-cta-box">
+          <a href="https://github.com/oaboelazm/TabSnooze/releases/download/v1.2.0/TabSnooze-v1.2.0.zip" class="btn-primary-lg magnetic" data-i18n="downloadZipBtn">Download v1.2.0 Release ZIP</a>
+          <a href="https://github.com/oaboelazm/TabSnooze" target="_blank" rel="noopener noreferrer" class="btn-glass-lg magnetic" data-i18n="viewGithubBtn">GitHub Repository</a>
+          <button type="button" id="copyCloneBtn" class="btn-glass-lg magnetic" data-i18n="copyCloneBtn">Copy git clone command</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon128.png" alt="" width="24" height="24" />
+        <span>
+          <span data-i18n="footerPrefix">TabSnooze · Built by </span><a href="https://github.com/oaboelazm" target="_blank" rel="noopener noreferrer" class="footer-author-link" data-i18n="authorName">Omar AboElAzm</a><span data-i18n="footerSuffix"> · 100% Local &amp; Open Source (MIT)</span>
+        </span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/oaboelazm/TabSnooze" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/oaboelazm/TabSnooze/blob/main/docs/GUIDE.md" target="_blank" rel="noopener noreferrer" data-i18n="footerGuide">User Guide</a>
+        <a href="#privacy" data-i18n="footerPriv">Privacy</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Live Demo Side Wake Banner Host -->
+  <div id="demoBannerStack" class="demo-banner-stack" aria-live="polite"></div>
+
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/ScrollTrigger.min.js"></script>
+  <script type="module" src="scripts/app.js?v=1.2.4"></script>
+</body>
+</html>
