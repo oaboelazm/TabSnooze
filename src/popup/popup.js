@@ -1,78 +1,79 @@
 import { createDateTimePicker } from '../shared/datetime-picker.js';
+import { createEditModalController } from '../shared/edit-modal.js';
 import { createTranslator } from '../shared/i18n.js';
+import { mountSettingsUI } from '../shared/settings-ui.js';
 import { getAllState } from '../shared/storage.js';
 import {
   computePresetWakeTime,
   formatRelativeCountdown,
   getDomainLabel,
+  getMergedPresetConfig,
   getPresetSublabel,
   isSnoozableUrl,
 } from '../shared/time.js';
+import { mountTimelineUI } from '../shared/timeline-ui.js';
+import { applyThemeAndLocale, renderFavicon } from '../shared/ui-helpers.js';
 
 const PRESET_DEFS = [
   {
     id: 'quick',
     tone: 'indigo',
-    key: '1',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   },
   {
     id: 'two_hours',
     tone: 'indigo',
-    key: '2',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
   },
   {
     id: 'evening',
     tone: 'violet',
-    key: '3',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   },
   {
     id: 'tomorrow',
     tone: 'amber',
-    key: '4',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>`,
   },
   {
     id: 'weekend',
     tone: 'emerald',
-    key: '5',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`,
   },
   {
     id: 'next_week',
     tone: 'indigo',
-    key: '6',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
   },
   {
     id: 'next_month',
     tone: 'violet',
-    key: '7',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15.5v2l1 1"/></svg>`,
   },
   {
     id: 'pick',
     tone: 'emerald',
-    key: '8',
     icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
   },
 ];
 
 let appState = null;
 let t = createTranslator('en');
+let currentNav = 'snooze'; // 'snooze' | 'timeline' | 'settings'
 let currentScope = 'current';
 let activeTab = null;
 let selectedTabs = [];
 let windowTabs = [];
 let currentWindowId = null;
 let customPicker = null;
+let activeShortcutMap = [];
 
 const el = {
-  waitingBadgePill: document.getElementById('waitingBadgePill'),
-  openDashboardBtn: document.getElementById('openDashboardBtn'),
-  openSettingsBtn: document.getElementById('openSettingsBtn'),
+  navTimelineBtn: document.getElementById('navTimelineBtn'),
+  popoutPanelBtn: document.getElementById('popoutPanelBtn'),
+  viewSnooze: document.getElementById('viewSnooze'),
+  viewTimeline: document.getElementById('viewTimeline'),
+  viewSettings: document.getElementById('viewSettings'),
   scopeRow: document.getElementById('scopeRow'),
   scopeCurrentBtn: document.getElementById('scopeCurrentBtn'),
   scopeSelectedBtn: document.getElementById('scopeSelectedBtn'),
@@ -101,45 +102,42 @@ const el = {
   shortcutHintBtn: document.getElementById('shortcutHintBtn'),
 };
 
-function applyThemeAndLocale(settings) {
-  const lang = settings.lang === 'ar' ? 'ar' : 'en';
-  t = createTranslator(lang);
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+const editModal = createEditModalController({
+  getState: () => appState,
+  onSaved: () => refreshState(),
+});
 
-  let resolvedTheme = settings.theme || 'dark';
-  if (resolvedTheme === 'system') {
-    resolvedTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
-  document.documentElement.setAttribute('data-theme', resolvedTheme);
+const timelineUI = mountTimelineUI(el.viewTimeline, {
+  getState: () => appState,
+  getT: () => t,
+  onRefresh: () => refreshState(),
+  onOpenEdit: (item) => editModal.open(item, t),
+  showStats: true,
+});
 
-  document.querySelectorAll('[data-i18n]').forEach((node) => {
-    node.textContent = t(node.dataset.i18n);
+const settingsUI = mountSettingsUI(el.viewSettings, {
+  getState: () => appState,
+  getT: () => t,
+  onRefresh: () => refreshState(),
+});
+
+function switchNav(nav) {
+  currentNav = nav;
+  document.querySelectorAll('.nav-pill').forEach((pill) => {
+    pill.classList.toggle('active', pill.dataset.nav === nav);
   });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((node) => {
-    node.placeholder = t(node.dataset.i18nPlaceholder);
-  });
+  el.viewSnooze.classList.toggle('hidden', nav !== 'snooze');
+  el.viewTimeline.classList.toggle('hidden', nav !== 'timeline');
+  el.viewSettings.classList.toggle('hidden', nav !== 'settings');
+
+  if (nav === 'timeline') timelineUI.render();
+  if (nav === 'settings') settingsUI.render();
 }
 
 function getTargetTabs() {
   if (currentScope === 'selected' && selectedTabs.length > 0) return selectedTabs;
   if (currentScope === 'window' && windowTabs.length > 0) return windowTabs;
   return activeTab && isSnoozableUrl(activeTab.url) ? [activeTab] : [];
-}
-
-function renderFavicon(container, favIconUrl, labelText) {
-  container.innerHTML = '';
-  if (favIconUrl && (favIconUrl.startsWith('http') || favIconUrl.startsWith('data:image/'))) {
-    const img = document.createElement('img');
-    img.src = favIconUrl;
-    img.alt = '';
-    img.addEventListener('error', () => {
-      container.textContent = (labelText || 'W').slice(0, 1);
-    });
-    container.appendChild(img);
-  } else {
-    container.textContent = (labelText || 'W').slice(0, 1);
-  }
 }
 
 function renderTargetSection() {
@@ -184,9 +182,18 @@ function renderTargetSection() {
 function renderPresets() {
   const nowMs = Date.now();
   const hasTargets = getTargetTabs().length > 0;
+  const mergedCfg = getMergedPresetConfig(appState.settings);
   el.presetsSection.innerHTML = '';
 
-  for (const preset of PRESET_DEFS) {
+  const visiblePresets = PRESET_DEFS.filter(
+    (p) => p.id === 'pick' || mergedCfg[p.id]?.enabled !== false
+  );
+  activeShortcutMap = [];
+
+  visiblePresets.forEach((preset, idx) => {
+    const keyChar = String(idx + 1);
+    activeShortcutMap.push({ key: keyChar, id: preset.id });
+
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'preset-btn';
@@ -194,7 +201,8 @@ function renderPresets() {
     btn.dataset.tone = preset.tone;
     btn.disabled = !hasTargets;
 
-    let label = t(`preset_${preset.id}`);
+    const customLabel = mergedCfg[preset.id]?.label?.trim();
+    let label = customLabel || t(`preset_${preset.id}`);
     let sub = '';
 
     if (preset.id === 'pick') {
@@ -204,21 +212,14 @@ function renderPresets() {
       }
     } else {
       const wakeAt = computePresetWakeTime(preset.id, nowMs, appState.settings);
-      if (preset.id === 'tomorrow') {
+      if (preset.id === 'tomorrow' && !customLabel) {
         const wakeDate = new Date(wakeAt);
         const nowDate = new Date(nowMs);
         if (wakeDate.getDate() === nowDate.getDate()) {
           label = t('preset_tomorrow_early');
         }
       }
-      if (preset.id === 'quick') {
-        const mins = appState.settings.quickMinutes || 30;
-        sub = appState.settings.lang === 'ar'
-          ? `بعد ${mins} د · ${getPresetSublabel('quick', wakeAt, nowMs, appState.settings)}`
-          : `${mins}m · ${getPresetSublabel('quick', wakeAt, nowMs, appState.settings)}`;
-      } else {
-        sub = getPresetSublabel(preset.id, wakeAt, nowMs, appState.settings);
-      }
+      sub = getPresetSublabel(preset.id, wakeAt, nowMs, appState.settings);
     }
 
     btn.innerHTML = `
@@ -227,22 +228,25 @@ function renderPresets() {
         <span class="preset-label">${label}</span>
         <span class="preset-sub">${sub}</span>
       </span>
-      <span class="preset-kbd">${preset.key}</span>
+      <span class="preset-kbd">${keyChar}</span>
     `;
 
     btn.addEventListener('click', () => handlePresetClick(preset.id));
     el.presetsSection.appendChild(btn);
-  }
+  });
 }
 
-function renderUpcoming() {
+function renderUpcomingStrip() {
   const active = appState.snoozes
     .filter((s) => !s.paused)
     .sort((a, b) => a.wakeAt - b.wakeAt);
 
-  el.waitingBadgePill.textContent = active.length > 0 ? String(active.length) : '';
-  el.upcomingList.innerHTML = '';
+  el.navTimelineBtn.textContent =
+    appState.snoozes.length > 0
+      ? `${t('navTimeline')} (${appState.snoozes.length})`
+      : t('navTimeline');
 
+  el.upcomingList.innerHTML = '';
   if (active.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'upcoming-empty';
@@ -252,7 +256,7 @@ function renderUpcoming() {
   }
 
   const nowMs = Date.now();
-  for (const item of active.slice(0, 3)) {
+  for (const item of active.slice(0, 2)) {
     const row = document.createElement('div');
     row.className = 'mini-item';
 
@@ -260,7 +264,6 @@ function renderUpcoming() {
     fav.className = 'favicon-box';
     renderFavicon(fav, item.favIconUrl, getDomainLabel(item.url));
 
-    // Clicking title peeks at the tab while preserving its snooze schedule
     const titleBtn = document.createElement('button');
     titleBtn.type = 'button';
     titleBtn.className = 'mini-title-btn';
@@ -348,19 +351,21 @@ function handlePresetClick(presetId) {
   performSnooze({ presetId });
 }
 
-async function openDashboard(hashTab = 'upcoming') {
+async function popoutSidePanel() {
   if (chrome.sidePanel?.open && currentWindowId != null) {
     try {
-      await chrome.storage.local.set({ _pendingSidePanelTab: hashTab });
+      await chrome.storage.local.set({
+        _pendingSidePanelTab: currentNav === 'settings' ? 'settings' : 'upcoming',
+      });
       await chrome.sidePanel.open({ windowId: currentWindowId });
       window.close();
       return;
     } catch {
-      // Fallback to opening in new tab
+      // Fallback below
     }
   }
   await chrome.tabs.create({
-    url: chrome.runtime.getURL(`src/sidepanel/sidepanel.html?tab=${hashTab}`),
+    url: chrome.runtime.getURL('src/sidepanel/sidepanel.html'),
   });
   window.close();
 }
@@ -379,13 +384,20 @@ async function refreshShortcutBadge() {
 
 async function refreshState() {
   appState = await getAllState();
-  applyThemeAndLocale(appState.settings);
+  t = applyThemeAndLocale(appState.settings);
+
+  document.querySelectorAll('[data-i18n-title]').forEach((node) => {
+    node.title = t(node.dataset.i18nTitle);
+  });
+
   if (customPicker && !el.customDrawer.classList.contains('hidden')) {
     customPicker.setValue(customPicker.getValue(), appState.settings, t);
   }
   renderTargetSection();
   renderPresets();
-  renderUpcoming();
+  renderUpcomingStrip();
+  if (currentNav === 'timeline') timelineUI.render();
+  if (currentNav === 'settings') settingsUI.render();
 }
 
 async function init() {
@@ -401,8 +413,21 @@ async function init() {
   }
 
   await refreshState();
+  switchNav('snooze');
   refreshShortcutBadge();
+  setInterval(() => {
+    if (currentNav === 'timeline') timelineUI.render();
+    else renderUpcomingStrip();
+  }, 30_000);
 }
+
+document.querySelectorAll('.nav-pill').forEach((pill) => {
+  pill.addEventListener('click', () => switchNav(pill.dataset.nav));
+});
+
+el.viewAllLink.addEventListener('click', () => switchNav('timeline'));
+el.shortcutHintBtn.addEventListener('click', () => switchNav('settings'));
+el.popoutPanelBtn.addEventListener('click', popoutSidePanel);
 
 el.scopeCurrentBtn.addEventListener('click', () => {
   currentScope = 'current';
@@ -421,11 +446,6 @@ el.scopeWindowBtn.addEventListener('click', () => {
   renderTargetSection();
   renderPresets();
 });
-
-el.openDashboardBtn.addEventListener('click', () => openDashboard('upcoming'));
-el.viewAllLink.addEventListener('click', () => openDashboard('upcoming'));
-el.openSettingsBtn.addEventListener('click', () => openDashboard('settings'));
-el.shortcutHintBtn.addEventListener('click', () => openDashboard('settings'));
 
 el.customCancelBtn.addEventListener('click', () => {
   el.customDrawer.classList.add('hidden');
@@ -460,12 +480,14 @@ el.undoBtn.addEventListener('click', async () => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (editModal.isOpen()) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
     if (e.key === 'Escape') document.activeElement.blur();
     return;
   }
-  const match = PRESET_DEFS.find((p) => p.key === e.key);
+  if (currentNav !== 'snooze') return;
+  const match = activeShortcutMap.find((p) => p.key === e.key);
   if (match && getTargetTabs().length > 0) {
     e.preventDefault();
     handlePresetClick(match.id);
@@ -473,7 +495,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'local' && (changes.snoozes || changes.settings)) {
+  if (areaName === 'local' && (changes.snoozes || changes.history || changes.settings || changes.stats)) {
     refreshState();
   }
 });

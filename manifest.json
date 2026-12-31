@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TabSnooze — Smart Tab Reminder & Workspace",
   "short_name": "TabSnooze",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Snooze browser tabs like emails with quick presets, recurring schedules, context notes, custom date/time formats, and live wake popups. 100% local & private.",
   "permissions": [
     "tabs",

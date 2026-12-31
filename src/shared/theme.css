@@ -55,6 +55,34 @@
   --radius-lg: 16px;
 }
 
+[data-accent='blue'] {
+  --accent: #3b82f6;
+  --accent-2: #06b6d4;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-glow: rgba(59, 130, 246, 0.32);
+}
+
+[data-accent='emerald'] {
+  --accent: #10b981;
+  --accent-2: #14b8a6;
+  --accent-soft: rgba(16, 185, 129, 0.14);
+  --accent-glow: rgba(16, 185, 129, 0.32);
+}
+
+[data-accent='rose'] {
+  --accent: #f43f5e;
+  --accent-2: #ec4899;
+  --accent-soft: rgba(244, 63, 94, 0.14);
+  --accent-glow: rgba(244, 63, 94, 0.32);
+}
+
+[data-accent='amber'] {
+  --accent: #f59e0b;
+  --accent-2: #f97316;
+  --accent-soft: rgba(245, 158, 11, 0.14);
+  --accent-glow: rgba(245, 158, 11, 0.32);
+}
+
 * {
   box-sizing: border-box;
 }

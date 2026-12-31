@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TabSnooze — Timeline</title>
   <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="../shared/components.css" />
   <link rel="stylesheet" href="sidepanel.css" />
 </head>
 <body>
   <div class="panel-shell">
-    <!-- Top Header -->
     <header class="panel-header">
       <div class="brand">
         <img src="../../icons/icon32.png" alt="" class="brand-icon" width="24" height="24" />
@@ -28,218 +28,19 @@
       </div>
     </header>
 
-    <!-- Stats Row -->
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-value" id="statWaiting">0</span>
-        <span class="stat-label" data-i18n="statsWaiting">Waiting</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="statWoken">0</span>
-        <span class="stat-label" data-i18n="statsWoken">Woken</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value accent" id="statRam">0 MB</span>
-        <span class="stat-label" data-i18n="statsRam">RAM Freed</span>
-      </div>
-    </section>
+    <main id="panelTimelineHost"></main>
 
-    <!-- Nav & Search -->
-    <section class="controls-bar" id="controlsBar">
-      <div class="tabs-bar">
-        <button type="button" class="tab-pill active" data-view="upcoming" id="tabUpcoming"></button>
-        <button type="button" class="tab-pill" data-view="recurring" id="tabRecurring"></button>
-        <button type="button" class="tab-pill" data-view="history" id="tabHistory"></button>
-      </div>
-      <div class="search-box">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search titles, domains, or notes..." />
-      </div>
-    </section>
-
-    <!-- Dynamic List View -->
-    <main id="timelineContainer" class="timeline-container"></main>
-
-    <!-- Settings View -->
-    <section id="settingsView" class="settings-view hidden">
+    <section id="panelSettingsHost" class="hidden">
       <div class="settings-head">
-        <h2 data-i18n="settingsTitle">Preferences</h2>
+        <h2 data-i18n="settingsTitle">Customize Everything</h2>
         <button id="closeSettingsBtn" type="button" class="btn-ghost" data-i18n="doneClose">Done</button>
       </div>
-
-      <!-- Language, Theme & Date/Time Format -->
-      <div class="settings-card">
-        <label class="setting-row">
-          <span data-i18n="settingLang">Language</span>
-          <select id="setLang">
-            <option value="en">English</option>
-            <option value="ar">العربية</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingTheme">Appearance</span>
-          <select id="setTheme">
-            <option value="dark" data-i18n="themeDark">Dark</option>
-            <option value="light" data-i18n="themeLight">Light</option>
-            <option value="system" data-i18n="themeSystem">System</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingDateFormat">Date format</span>
-          <select id="setDateFormat">
-            <option value="dd/mm/yyyy" data-i18n="dateFmtDMY">DD/MM/YYYY (31/12/2026)</option>
-            <option value="mm/dd/yyyy" data-i18n="dateFmtMDY">MM/DD/YYYY (12/31/2026)</option>
-            <option value="yyyy-mm-dd" data-i18n="dateFmtYMD">YYYY-MM-DD (2026-12-31)</option>
-            <option value="text" data-i18n="dateFmtText">31 Dec 2026</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingTimeFormat">Clock format</span>
-          <select id="setTimeFormat">
-            <option value="12h" data-i18n="time12h">12-hour (7:00 PM)</option>
-            <option value="24h" data-i18n="time24h">24-hour (19:00)</option>
-          </select>
-        </label>
-      </div>
-
-      <!-- Schedule & Wake Behavior -->
-      <div class="settings-card">
-        <label class="setting-row">
-          <span data-i18n="settingQuickMins">Quick Nap minutes</span>
-          <input id="setQuickMinutes" type="number" min="1" max="240" step="5" />
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingMorning">Morning wake hour</span>
-          <select id="setMorningHour"></select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingEvening">Evening wake hour</span>
-          <select id="setEveningHour"></select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingWeekend">Weekend starts on</span>
-          <select id="setWeekendStart">
-            <option value="6" data-i18n="weekendSat">Saturday (Sat–Sun)</option>
-            <option value="5" data-i18n="weekendFri">Friday (Fri–Sat)</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingWorkweek">Workweek starts on</span>
-          <select id="setWeekStart">
-            <option value="1" data-i18n="weekMon">Monday (Mon–Fri)</option>
-            <option value="0" data-i18n="weekSun">Sunday (Sun–Thu)</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingWakeMode">When tab wakes up</span>
-          <select id="setWakeBehavior">
-            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + side alert</option>
-            <option value="notify-only" data-i18n="wakeNotifyOnly">Side alert only (open on click)</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingWakeToastMode">Chrome side popup</span>
-          <select id="setWakeToastMode">
-            <option value="persistent" data-i18n="wakeToastPersistent">Stay until dismissed</option>
-            <option value="autohide" data-i18n="wakeToastAutohide">Auto-hide (10s)</option>
-            <option value="off" data-i18n="wakeToastOff">Disabled</option>
-          </select>
-        </label>
-
-        <label class="setting-row">
-          <span data-i18n="settingOsNotif">Windows / OS alerts</span>
-          <select id="setOsNotification">
-            <option value="fallback" data-i18n="osNotifFallback">Fallback only</option>
-            <option value="always" data-i18n="osNotifAlways">Always send</option>
-            <option value="off" data-i18n="osNotifOff">Disabled</option>
-          </select>
-        </label>
-
-        <div class="setting-test-row">
-          <button id="testWakeToastBtn" type="button" class="btn-ghost" data-i18n="testWakeToastBtn">Preview Side Popup</button>
-          <span id="testWakeToastHint" class="test-toast-hint hidden" data-i18n="testWakeToastHint"></span>
-        </div>
-
-        <label class="setting-check">
-          <input id="setKeepTabOpen" type="checkbox" />
-          <span data-i18n="settingKeepTab">Keep original tab open after snoozing</span>
-        </label>
-
-        <label class="setting-check">
-          <input id="setSkipDup" type="checkbox" />
-          <span data-i18n="settingSkipDup">Focus existing tab if URL is already open</span>
-        </label>
-
-        <label class="setting-check">
-          <input id="setShowBadge" type="checkbox" />
-          <span data-i18n="settingBadge">Show waiting count on extension icon</span>
-        </label>
-      </div>
-
-      <!-- Keyboard Shortcuts -->
-      <div class="settings-card">
-        <div class="backup-title" data-i18n="shortcutsTitle">Quick Access & Shortcuts</div>
-        <p class="shortcuts-desc" data-i18n="shortcutsDesc">Pin TabSnooze to Chrome’s toolbar for 1-click access, or use keyboard shortcuts:</p>
-        <div id="shortcutsList" class="shortcuts-list"></div>
-        <button id="openShortcutsPageBtn" type="button" class="btn-ghost" data-i18n="customizeShortcuts">Customize Shortcuts in Chrome</button>
-      </div>
-
-      <!-- Backup -->
-      <div class="settings-card">
-        <div class="backup-title" data-i18n="backupTitle">Local Backup (100% Offline)</div>
-        <div class="backup-actions">
-          <button id="exportJsonBtn" type="button" class="btn-ghost" data-i18n="exportJson">Export JSON</button>
-          <button id="importJsonBtn" type="button" class="btn-ghost" data-i18n="importJson">Import JSON</button>
-          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
-        </div>
-        <div id="backupStatus" class="backup-status hidden"></div>
-      </div>
+      <div id="panelSettingsMount"></div>
     </section>
 
     <footer class="panel-footer">
       <span data-i18n="privacyFooter">100% local · Zero cloud · Zero tracking</span>
     </footer>
-  </div>
-
-  <!-- Edit Modal -->
-  <div id="editModalBackdrop" class="modal-backdrop hidden">
-    <div class="modal-card" role="dialog" aria-modal="true">
-      <h3 data-i18n="editModalTitle">Edit Snooze</h3>
-      <label class="modal-field">
-        <span>Title</span>
-        <input id="editTitleInput" type="text" maxlength="140" />
-      </label>
-      <label class="modal-field">
-        <span data-i18n="detailsNoteLabel">Your Note</span>
-        <input id="editNoteInput" type="text" maxlength="160" />
-      </label>
-      <div class="modal-field">
-        <span data-i18n="dateTimeLabel">Wake date & time</span>
-        <div id="editWakePicker"></div>
-      </div>
-      <label class="modal-field">
-        <span data-i18n="repeatLabel">Repeat</span>
-        <select id="editRepeatSelect">
-          <option value="none" data-i18n="repeat_none">Once (no repeat)</option>
-          <option value="daily" data-i18n="repeat_daily">Every day</option>
-          <option value="weekdays" data-i18n="repeat_weekdays">Every workday</option>
-          <option value="weekly" data-i18n="repeat_weekly">Every week</option>
-        </select>
-      </label>
-      <div class="modal-actions">
-        <button id="editCancelBtn" type="button" class="btn-ghost" data-i18n="cancel">Cancel</button>
-        <button id="editSaveBtn" type="button" class="btn-primary" data-i18n="saveChanges">Save</button>
-      </div>
-    </div>
   </div>
 
   <script type="module" src="sidepanel.js"></script>

@@ -1,6 +1,6 @@
 body {
-  width: 416px;
-  min-height: 440px;
+  width: 432px;
+  min-height: 460px;
   max-height: 600px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -23,7 +23,8 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  flex-shrink: 0;
 }
 
 .brand-icon {
@@ -31,42 +32,46 @@ body {
   box-shadow: 0 2px 8px var(--accent-glow);
 }
 
-.brand-text {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .brand-name {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
-.brand-sub {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 1px 7px;
-  border-radius: 999px;
-}
-
-.brand-sub:empty {
-  display: none;
-}
-
-.header-actions {
+.popup-nav {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px;
 }
 
-.header-dash-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
+.nav-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.nav-pill:hover {
+  color: var(--text);
+}
+
+.nav-pill.active {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.popup-view {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* Target Card */
@@ -74,10 +79,10 @@ body {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 10px;
+  padding: 9px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   box-shadow: var(--shadow-sm);
 }
 
@@ -90,7 +95,7 @@ body {
 .scope-chip {
   font-size: 11px;
   font-weight: 600;
-  padding: 4px 9px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--bg-input);
   border: 1px solid var(--border);
@@ -116,7 +121,7 @@ body {
 }
 
 .target-title {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -243,7 +248,7 @@ body {
 
 .preset-label {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text);
   white-space: nowrap;
@@ -327,7 +332,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 11px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   background: var(--success-soft);
   border: 1px solid rgba(16, 185, 129, 0.35);
@@ -337,7 +342,7 @@ body {
 }
 
 .undo-btn {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--success);
   padding: 2px 8px;
@@ -350,17 +355,17 @@ body {
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 9px 10px;
+  padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -385,20 +390,20 @@ body {
 .upcoming-list {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .upcoming-empty {
   font-size: 11.5px;
   color: var(--text-dim);
-  padding: 4px 0;
+  padding: 3px 0;
 }
 
 .mini-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 6px;
+  padding: 4px 6px;
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   border: 1px solid transparent;
@@ -415,7 +420,7 @@ body {
   min-width: 0;
   text-align: start;
   padding: 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -434,8 +439,8 @@ body {
 }
 
 .mini-open {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
@@ -454,7 +459,7 @@ body {
   justify-content: space-between;
   font-size: 10.5px;
   color: var(--text-dim);
-  padding: 0 2px;
+  padding: 2px 2px 0 2px;
 }
 
 .kbd-hint {

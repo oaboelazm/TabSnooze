@@ -64,6 +64,23 @@ test('getPresetSublabel formats weekend dates according to dateFormat and timeFo
   assert.equal(dmy.includes('10:00'), true);
 });
 
+test('computePresetWakeTime respects custom presetConfig durations and hours', () => {
+  const noon = new Date(2026, 5, 10, 12, 0, 0, 0).getTime();
+  const custom = {
+    ...BASE_SETTINGS,
+    presetConfig: {
+      quick: { enabled: true, label: 'Coffee', minutes: 15 },
+      two_hours: { enabled: true, label: 'Afternoon', minutes: 180 },
+      evening: { enabled: true, label: 'Night', hour: 21, minute: 30 },
+    },
+  };
+  assert.equal(computePresetWakeTime('quick', noon, custom), noon + 15 * 60_000);
+  assert.equal(computePresetWakeTime('two_hours', noon, custom), noon + 180 * 60_000);
+  const ev = new Date(computePresetWakeTime('evening', noon, custom));
+  assert.equal(ev.getHours(), 21);
+  assert.equal(ev.getMinutes(), 30);
+});
+
 test('computePresetWakeTime handles evening rollover when near or past eveningHour', () => {
   const afternoon = new Date(2026, 5, 10, 14, 0, 0, 0).getTime();
   const wake1 = new Date(computePresetWakeTime('evening', afternoon, BASE_SETTINGS));

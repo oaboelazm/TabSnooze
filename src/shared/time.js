@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from './constants.js';
+import { DEFAULT_PRESET_CONFIG, DEFAULT_SETTINGS } from './constants.js';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -8,7 +8,18 @@ function withSettings(settings) {
   if (typeof settings === 'string') {
     return { ...DEFAULT_SETTINGS, lang: settings };
   }
-  return { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  const mergedPresets = {};
+  for (const key of Object.keys(DEFAULT_PRESET_CONFIG)) {
+    mergedPresets[key] = {
+      ...DEFAULT_PRESET_CONFIG[key],
+      ...(settings?.presetConfig?.[key] || {}),
+    };
+  }
+  return {
+    ...DEFAULT_SETTINGS,
+    ...(settings || {}),
+    presetConfig: mergedPresets,
+  };
 }
 
 function pad2(n) {
@@ -21,8 +32,11 @@ function setWallClock(baseDate, hour, minute = 0) {
   return d;
 }
 
+export function getMergedPresetConfig(settings) {
+  return withSettings(settings).presetConfig;
+}
+
 export function getWorkdays(weekStartDay) {
-  // weekStartDay = 0 => Sun-Thu [0,1,2,3,4]; 1 => Mon-Fri [1,2,3,4,5]
   return weekStartDay === 0 ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5];
 }
 
@@ -58,20 +72,29 @@ export function getDomainLabel(url) {
 
 export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings = DEFAULT_SETTINGS) {
   const settings = withSettings(rawSettings);
+  const cfg = settings.presetConfig[presetId] || {};
   const now = new Date(nowMs);
 
   switch (presetId) {
     case 'quick': {
-      const mins = Math.max(1, Number(settings.quickMinutes) || 30);
+      const hasCustom = rawSettings?.presetConfig?.quick?.minutes != null;
+      const mins = Math.max(
+        1,
+        Number(hasCustom ? cfg.minutes : rawSettings?.quickMinutes ?? cfg.minutes) || 30
+      );
       return nowMs + mins * MINUTE_MS;
     }
 
     case 'two_hours': {
-      return nowMs + 2 * HOUR_MS;
+      const mins = Math.max(1, Number(cfg.minutes) || 120);
+      return nowMs + mins * MINUTE_MS;
     }
 
     case 'evening': {
-      const candidate = setWallClock(now, settings.eveningHour, 0);
+      const hasCustom = rawSettings?.presetConfig?.evening?.hour != null;
+      const hour = Number(hasCustom ? cfg.hour : rawSettings?.eveningHour ?? cfg.hour ?? 19);
+      const minute = Number(cfg.minute ?? 0);
+      const candidate = setWallClock(now, hour, minute);
       if (candidate.getTime() <= nowMs + 15 * MINUTE_MS) {
         candidate.setDate(candidate.getDate() + 1);
       }
@@ -79,7 +102,10 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
     }
 
     case 'tomorrow': {
-      const candidate = setWallClock(now, settings.morningHour, 0);
+      const hasCustom = rawSettings?.presetConfig?.tomorrow?.hour != null;
+      const hour = Number(hasCustom ? cfg.hour : rawSettings?.morningHour ?? cfg.hour ?? 9);
+      const minute = Number(cfg.minute ?? 0);
+      const candidate = setWallClock(now, hour, minute);
       if (candidate.getTime() <= nowMs + 45 * MINUTE_MS) {
         candidate.setDate(candidate.getDate() + 1);
       }
@@ -88,7 +114,9 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
 
     case 'weekend': {
       const targetDay = Number(settings.weekendStartDay ?? 6);
-      const candidate = setWallClock(now, 10, 0);
+      const hour = Number(cfg.hour ?? 10);
+      const minute = Number(cfg.minute ?? 0);
+      const candidate = setWallClock(now, hour, minute);
       let delta = (targetDay - now.getDay() + 7) % 7;
       if (delta === 0 && candidate.getTime() <= nowMs + 15 * MINUTE_MS) {
         delta = 7;
@@ -99,7 +127,10 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
 
     case 'next_week': {
       const targetDay = Number(settings.weekStartDay ?? 1);
-      const candidate = setWallClock(now, settings.morningHour, 0);
+      const hasCustom = rawSettings?.presetConfig?.next_week?.hour != null;
+      const hour = Number(hasCustom ? cfg.hour : rawSettings?.morningHour ?? cfg.hour ?? 9);
+      const minute = Number(cfg.minute ?? 0);
+      const candidate = setWallClock(now, hour, minute);
       let delta = (targetDay - now.getDay() + 7) % 7;
       if (delta === 0) delta = 7;
       candidate.setDate(candidate.getDate() + delta);
@@ -108,7 +139,10 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
 
     case 'next_month': {
       const originalDay = now.getDate();
-      const candidate = new Date(now.getFullYear(), now.getMonth() + 1, 1, settings.morningHour, 0, 0, 0);
+      const hasCustom = rawSettings?.presetConfig?.next_month?.hour != null;
+      const hour = Number(hasCustom ? cfg.hour : rawSettings?.morningHour ?? cfg.hour ?? 9);
+      const minute = Number(cfg.minute ?? 0);
+      const candidate = new Date(now.getFullYear(), now.getMonth() + 1, 1, hour, minute, 0, 0);
       const daysInTargetMonth = new Date(candidate.getFullYear(), candidate.getMonth() + 1, 0).getDate();
       candidate.setDate(Math.min(originalDay, daysInTargetMonth));
       return candidate.getTime();
@@ -199,6 +233,17 @@ export function formatDateOnly(ms, rawSettings = DEFAULT_SETTINGS, { includeYear
   }
 }
 
+export function formatDurationLabel(minutes, lang = 'en') {
+  const mins = Math.max(1, Number(minutes) || 30);
+  if (mins < 60) {
+    return lang === 'ar' ? `${mins} د` : `${mins}m`;
+  }
+  const hrs = Math.floor(mins / 60);
+  const rem = mins % 60;
+  if (rem === 0) return lang === 'ar' ? `${hrs} س` : `${hrs}h`;
+  return lang === 'ar' ? `${hrs} س ${rem} د` : `${hrs}h ${rem}m`;
+}
+
 export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), rawSettings = DEFAULT_SETTINGS) {
   const settings = withSettings(rawSettings);
   const target = new Date(wakeAt);
@@ -208,7 +253,8 @@ export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), rawSetti
   });
 
   if (presetId === 'quick' || presetId === 'two_hours') {
-    return timeStr;
+    const mins = settings.presetConfig?.[presetId]?.minutes || (presetId === 'quick' ? settings.quickMinutes : 120);
+    return `${formatDurationLabel(mins, settings.lang)} · ${timeStr}`;
   }
 
   const sameDay = isSameLocalDay(target, now);

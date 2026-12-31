@@ -1,4 +1,5 @@
 import {
+  ACCENT_PALETTES,
   ALARM_NAMES,
   DEFAULT_SETTINGS,
   OVERDUE_DIGEST_THRESHOLD,
@@ -62,16 +63,18 @@ function isInjectableWebTab(tab) {
 function renderInPageWakeToast(payload) {
   const STACK_ID = 'tabsnooze-wake-stack';
   let stackHost = document.getElementById(STACK_ID);
+  const pos = payload.position || (payload.isRtl ? 'top-left' : 'top-right');
+  const isLeft = pos.endsWith('left');
+  const isBottom = pos.startsWith('bottom');
+  const accent1 = payload.accentPrimary || '#6366f1';
+  const accent2 = payload.accentSecondary || '#8b5cf6';
+  const durationMs = Math.max(3000, Number(payload.durationMs) || 10_000);
 
   if (!stackHost) {
     stackHost = document.createElement('div');
     stackHost.id = STACK_ID;
-    stackHost.style.cssText =
-      'position:fixed;top:8px;right:4px;z-index:2147483647;pointer-events:none;';
-    if (payload.isRtl) {
-      stackHost.style.right = 'auto';
-      stackHost.style.left = '4px';
-    }
+    stackHost.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;${isBottom ? 'bottom:8px;top:auto;' : 'top:8px;bottom:auto;'}${isLeft ? 'left:4px;right:auto;' : 'right:4px;left:auto;'}`;
+
     const root = stackHost.attachShadow({ mode: 'open' });
     const isLight = payload.theme === 'light';
     const style = document.createElement('style');
@@ -92,7 +95,7 @@ function renderInPageWakeToast(payload) {
         position: relative;
         font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
         direction: ${payload.isRtl ? 'rtl' : 'ltr'};
-        background: ${isLight ? 'rgba(255, 255, 255, 0.84)' : 'rgba(24, 26, 36, 0.82)'};
+        background: ${isLight ? 'rgba(255, 255, 255, 0.86)' : 'rgba(24, 26, 36, 0.84)'};
         color: ${isLight ? '#0f172a' : '#f8fafc'};
         border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.16)'};
         border-radius: 16px;
@@ -106,7 +109,7 @@ function renderInPageWakeToast(payload) {
         gap: 11px;
         align-items: flex-start;
         overflow: hidden;
-        transform: translateX(${payload.isRtl ? '-120%' : '120%'});
+        transform: translateX(${isLeft ? '-120%' : '120%'});
         opacity: 0;
         transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
       }
@@ -115,7 +118,7 @@ function renderInPageWakeToast(payload) {
         opacity: 1;
       }
       .ts-banner.ts-out {
-        transform: translateX(${payload.isRtl ? '-120%' : '120%'});
+        transform: translateX(${isLeft ? '-120%' : '120%'});
         opacity: 0;
         transition: transform 0.22s ease-in, opacity 0.18s ease-in;
       }
@@ -124,7 +127,7 @@ function renderInPageWakeToast(payload) {
         height: 36px;
         border-radius: 9px;
         flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
       }
       .ts-content {
         flex: 1;
@@ -191,7 +194,7 @@ function renderInPageWakeToast(payload) {
         padding: 5px 8px;
         border-radius: 8px;
         background: ${isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.07)'};
-        border-${payload.isRtl ? 'right' : 'left'}: 2.5px solid #6366f1;
+        border-${payload.isRtl ? 'right' : 'left'}: 2.5px solid ${accent1};
         color: ${isLight ? '#334155' : '#e2e8f0'};
         word-break: break-word;
       }
@@ -218,9 +221,9 @@ function renderInPageWakeToast(payload) {
       }
       .ts-btn.primary {
         border: none;
-        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        background: linear-gradient(135deg, ${accent1}, ${accent2});
         color: #ffffff;
-        box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
       }
       .ts-btn.primary:hover {
         opacity: 0.95;
@@ -231,9 +234,9 @@ function renderInPageWakeToast(payload) {
         left: 0;
         height: 2px;
         width: 100%;
-        background: linear-gradient(90deg, #6366f1, #10b981);
+        background: linear-gradient(90deg, ${accent1}, #10b981);
         transform-origin: ${payload.isRtl ? 'right' : 'left'};
-        transition: transform 10s linear;
+        transition: transform ${durationMs}ms linear;
       }
     `;
     const list = document.createElement('div');
@@ -245,7 +248,6 @@ function renderInPageWakeToast(payload) {
   const stackList = stackHost.shadowRoot.querySelector('.ts-stack');
   if (!stackList) return;
 
-  // Replace banner with same historyId if re-triggered
   const existing = stackList.querySelector(`[data-hist-id="${payload.historyId}"]`);
   if (existing) existing.remove();
 
@@ -255,7 +257,7 @@ function renderInPageWakeToast(payload) {
 
   const iconWrap = document.createElement('div');
   iconWrap.className = 'ts-app-icon';
-  iconWrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="tsbg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="#312E81"/><stop offset="100%" stop-color="#4F46E5"/></linearGradient><linearGradient id="tsmoon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#A5B4FC"/></linearGradient></defs><rect x="0" y="0" width="512" height="512" rx="124" fill="url(#tsbg)"/><path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#tsmoon)"/><path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="#FBBF24"/></svg>`;
+  iconWrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="tsbg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="${accent1}"/><stop offset="100%" stop-color="${accent2}"/></linearGradient><linearGradient id="tsmoon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#E0E7FF"/></linearGradient></defs><rect x="0" y="0" width="512" height="512" rx="124" fill="url(#tsbg)"/><path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#tsmoon)"/><path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="#FBBF24"/></svg>`;
 
   const content = document.createElement('div');
   content.className = 'ts-content';
@@ -353,7 +355,7 @@ function renderInPageWakeToast(payload) {
     requestAnimationFrame(() => {
       progress.style.transform = 'scaleX(0)';
     });
-    timer = setTimeout(dismissBanner, 10_000);
+    timer = setTimeout(dismissBanner, durationMs);
     banner.addEventListener('mouseenter', () => {
       clearTimeout(timer);
       progress.style.transition = 'none';
@@ -368,7 +370,9 @@ function renderInPageWakeToast(payload) {
     dismissBanner();
   });
 
-  stackList.prepend(banner);
+  if (isBottom) stackList.appendChild(banner);
+  else stackList.prepend(banner);
+
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       banner.classList.add('ts-in');
@@ -407,8 +411,9 @@ async function syncAlarmsAndBadge(stateArg) {
   }
 
   if (state.settings.showBadge && activeSnoozes.length > 0) {
+    const palette = ACCENT_PALETTES[state.settings.accentColor] || ACCENT_PALETTES.indigo;
     await chrome.action.setBadgeText({ text: String(activeSnoozes.length) });
-    await chrome.action.setBadgeBackgroundColor({ color: '#4F46E5' });
+    await chrome.action.setBadgeBackgroundColor({ color: palette.primary });
     if (chrome.action.setBadgeTextColor) {
       await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
     }
@@ -567,17 +572,21 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
       ? t('tabsCount', count)
       : getDomainLabel(item.url || item.tabs?.[0]?.url);
 
+    const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
     const baseToastPayload = {
       isRtl: isAr,
       theme: resolvedTheme,
       autoHide: toastMode === 'autohide',
-      iconUrl: chrome.runtime.getURL('icons/icon48.png'),
+      durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
+      position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
+      accentPrimary: palette.primary,
+      accentSecondary: palette.secondary,
       headerText: isBundle
         ? isAr ? `${count} تابات الآن` : `${count} tabs now`
         : isAr ? 'الآن' : 'now',
       title: item.title || domainLabel,
       domain: domainLabel,
-      note: item.note || '',
+      note: settings.showNoteInToast === false ? '' : item.note || '',
       historyId,
       targetTabId: firstTab?.id ?? null,
       targetWindowId: firstTab?.windowId ?? null,
@@ -1245,21 +1254,27 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         if (!isInjectableWebTab(activeTab)) {
           return { ok: false, reason: 'NOT_WEB_TAB' };
         }
+        const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
         const ok = await injectWakeToastOnTab(activeTab.id, {
           isRtl: isAr,
           theme: resolvedTheme,
           autoHide: toastMode === 'autohide',
+          durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
+          position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
+          accentPrimary: palette.primary,
+          accentSecondary: palette.secondary,
           isPreviewTest: true,
           showOpenButton: true,
-          iconUrl: chrome.runtime.getURL('icons/icon48.png'),
           headerText: isAr ? 'الآن' : 'now',
           title: isAr
             ? 'مراجعة عرض العميل — TabSnooze'
             : 'Review Client Proposal — Sample Wake Alert',
           domain: getDomainLabel(activeTab.url),
-          note: isAr
-            ? 'ده شكل التنبيه الجانبي جوه كروم — هيفضل ظاهر لحد ما تقفله أو تختار إجراء'
-            : 'This macOS-style banner stays until dismissed or auto-hides based on your settings.',
+          note: settings.showNoteInToast === false
+            ? ''
+            : isAr
+              ? 'ده شكل التنبيه الجانبي جوه كروم — هيفضل ظاهر لحد ما تقفله أو تختار إجراء'
+              : 'This macOS-style banner stays until dismissed or auto-hides based on your settings.',
           historyId: `preview_${Date.now()}`,
           openLabel: isAr ? 'فتح التاب' : 'Open Tab',
           snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
