@@ -11,7 +11,8 @@
     "notifications",
     "contextMenus",
     "sidePanel",
-    "scripting"
+    "scripting",
+    "offscreen"
   ],
   "host_permissions": [
     "http://*/*",

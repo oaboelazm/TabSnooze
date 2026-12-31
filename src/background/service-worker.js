@@ -535,6 +535,39 @@ async function syncToastsOnActiveTab({ animate = false } = {}) {
   return false;
 }
 
+let creatingOffscreenDoc = null;
+async function triggerWakeSound() {
+  if (!chrome.offscreen?.createDocument) return;
+  try {
+    const offscreenUrl = chrome.runtime.getURL('src/offscreen/chime.html');
+    if (chrome.runtime.getContexts) {
+      const existing = await chrome.runtime.getContexts({
+        contextTypes: ['OFFSCREEN_DOCUMENT'],
+        documentUrls: [offscreenUrl],
+      });
+      if (existing.length > 0) {
+        chrome.runtime.sendMessage({ type: 'PLAY_WAKE_CHIME' }).catch(() => {});
+        return;
+      }
+    }
+    if (creatingOffscreenDoc) {
+      await creatingOffscreenDoc;
+      chrome.runtime.sendMessage({ type: 'PLAY_WAKE_CHIME' }).catch(() => {});
+      return;
+    }
+    creatingOffscreenDoc = chrome.offscreen.createDocument({
+      url: 'src/offscreen/chime.html',
+      reasons: ['AUDIO_PLAYBACK'],
+      justification: 'Play optional gentle reminder chime when a snoozed tab wakes up',
+    });
+    await creatingOffscreenDoc;
+    creatingOffscreenDoc = null;
+  } catch {
+    creatingOffscreenDoc = null;
+    chrome.runtime.sendMessage({ type: 'PLAY_WAKE_CHIME' }).catch(() => {});
+  }
+}
+
 async function clearToastsAcrossAllTabs(stateArg) {
   const state = stateArg || (await getAllState());
   const config = { ...buildToastConfig(state.settings), animate: false };
@@ -868,6 +901,9 @@ async function processDueSnoozes({ fromStartup = false } = {}) {
       } catch {
         // Ignore
       }
+      if (state.settings.wakeSound !== false) {
+        triggerWakeSound();
+      }
       await syncAlarmsAndBadge(state);
       return { wokenCount: 0, digestShown: true };
     }
@@ -886,6 +922,9 @@ async function processDueSnoozes({ fromStartup = false } = {}) {
     await saveSnoozes(state.snoozes);
     await saveHistory(state.history);
     await saveStats(state.stats);
+    if (state.settings.wakeSound !== false) {
+      triggerWakeSound();
+    }
     await syncAlarmsAndBadge(state);
     return { wokenCount: dueItems.length };
   });
@@ -1475,6 +1514,9 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           ].slice(0, 10);
           await saveActiveToasts(state.activeToasts);
           const ok = await syncToastsToTab(activeTab.id, state, { animate: true });
+          if (ok && state.settings.wakeSound !== false) {
+            triggerWakeSound();
+          }
           return { ok };
         });
 

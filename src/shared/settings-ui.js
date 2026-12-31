@@ -164,7 +164,12 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
 
         <label class="setting-check">
           <input type="checkbox" data-st="showNoteInToast" />
-          <span data-st-i18n="settingShowNoteToast">Show note inside side popup</span>
+          <span data-st-i18n="settingShowNoteToast">Show note inside alert</span>
+        </label>
+
+        <label class="setting-check">
+          <input type="checkbox" data-st="wakeSound" />
+          <span data-st-i18n="settingWakeSound">Play gentle chime sound on wake alert</span>
         </label>
 
         <label class="setting-row">

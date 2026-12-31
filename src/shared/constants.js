@@ -46,6 +46,7 @@ export const DEFAULT_SETTINGS = {
   toastDurationSec: 10,
   toastPosition: 'top-right',  // 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left'
   showNoteInToast: true,
+  wakeSound: true,
   osNotification: 'fallback',  // 'fallback' | 'always' | 'off'
   overdueBehavior: 'auto-open', // 'auto-open' | 'digest'
   keepTabOpen: false,
