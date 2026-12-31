@@ -241,6 +241,11 @@ body {
   color: #a78bfa;
 }
 
+[data-theme='light'] .preset-btn[data-tone='violet'] .preset-icon {
+  background: rgba(124, 58, 237, 0.12);
+  color: #7c3aed;
+}
+
 .preset-body {
   min-width: 0;
   flex: 1;

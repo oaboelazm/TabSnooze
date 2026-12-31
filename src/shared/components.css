@@ -358,7 +358,7 @@
 
 .act-btn.primary {
   background: var(--accent-soft);
-  border-color: rgba(99, 102, 241, 0.35);
+  border-color: var(--accent);
   color: var(--text);
 }
 

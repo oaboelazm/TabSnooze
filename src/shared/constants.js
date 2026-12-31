@@ -51,7 +51,7 @@ export const DEFAULT_SETTINGS = {
   skipIfAlreadyOpen: true,
   showBadge: true,
   accentColor: 'indigo',
-  theme: 'dark', // 'dark' | 'light' | 'system'
+  theme: 'system', // 'dark' | 'light' | 'system'
   lang: 'en',    // 'en' | 'ar'
 };
 

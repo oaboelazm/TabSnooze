@@ -1,17 +1,43 @@
 import { createTranslator } from './i18n.js';
 
+let activeMediaQuery = null;
+let lastKnownSettings = null;
+
+function resolveTheme(themeSetting) {
+  if (themeSetting === 'light') return 'light';
+  if (themeSetting === 'dark') return 'dark';
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
 export function applyThemeAndLocale(settings) {
+  lastKnownSettings = settings;
   const lang = settings?.lang === 'ar' ? 'ar' : 'en';
   const t = createTranslator(lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
 
-  let resolvedTheme = settings?.theme || 'dark';
-  if (resolvedTheme === 'system') {
-    resolvedTheme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-  }
+  const themePref = settings?.theme || 'system';
+  const resolvedTheme = resolveTheme(themePref);
+  const accent = settings?.accentColor || 'indigo';
+
   document.documentElement.setAttribute('data-theme', resolvedTheme);
-  document.documentElement.setAttribute('data-accent', settings?.accentColor || 'indigo');
+  document.documentElement.setAttribute('data-accent', accent);
+
+  try {
+    localStorage.setItem('ts_boot_theme', themePref);
+    localStorage.setItem('ts_boot_accent', accent);
+  } catch {
+    // Ignore
+  }
+
+  if (!activeMediaQuery && window.matchMedia) {
+    activeMediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+    activeMediaQuery.addEventListener('change', () => {
+      if ((lastKnownSettings?.theme || 'system') === 'system') {
+        document.documentElement.setAttribute('data-theme', resolveTheme('system'));
+      }
+    });
+  }
 
   document.querySelectorAll('[data-i18n]').forEach((node) => {
     node.textContent = t(node.dataset.i18n);

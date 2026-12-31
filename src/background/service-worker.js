@@ -69,181 +69,188 @@ function renderInPageWakeToast(payload) {
   const accent1 = payload.accentPrimary || '#6366f1';
   const accent2 = payload.accentSecondary || '#8b5cf6';
   const durationMs = Math.max(3000, Number(payload.durationMs) || 10_000);
+  const isLight =
+    payload.themeSetting === 'light' ||
+    (payload.themeSetting === 'system' &&
+      window.matchMedia('(prefers-color-scheme: light)').matches);
+
+  const buildStackCss = () => `
+    :host { all: initial; }
+    .ts-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 368px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      padding: 8px 14px 22px 14px;
+    }
+    .ts-banner {
+      pointer-events: auto;
+      position: relative;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
+      direction: ${payload.isRtl ? 'rtl' : 'ltr'};
+      background: ${isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(18, 21, 32, 0.90)'};
+      color: ${isLight ? '#0f172a' : '#f3f5f9'};
+      border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(255, 255, 255, 0.12)'};
+      border-radius: 16px;
+      box-shadow:
+        0 20px 48px rgba(0, 0, 0, ${isLight ? '0.15' : '0.52'}),
+        inset 0 1px 0 rgba(255, 255, 255, ${isLight ? '0.85' : '0.10'});
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      backdrop-filter: blur(26px) saturate(185%);
+      padding: 12px 13px;
+      display: flex;
+      gap: 11px;
+      align-items: flex-start;
+      overflow: hidden;
+      transform: translateX(${isLeft ? '-120%' : '120%'});
+      opacity: 0;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+    }
+    .ts-banner.ts-in {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    .ts-banner.ts-out {
+      transform: translateX(${isLeft ? '-120%' : '120%'});
+      opacity: 0;
+      transition: transform 0.22s ease-in, opacity 0.18s ease-in;
+    }
+    .ts-app-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, ${isLight ? '0.18' : '0.35'});
+    }
+    .ts-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ts-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .ts-app-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: ${isLight ? '#475569' : '#98a2b3'};
+    }
+    .ts-app-name {
+      color: ${isLight ? '#0f172a' : '#f3f5f9'};
+      font-weight: 700;
+    }
+    .ts-close {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: ${isLight ? '#f1f3f9' : '#171b28'};
+      color: ${isLight ? '#475569' : '#98a2b3'};
+      font-size: 14px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .ts-close:hover {
+      background: ${isLight ? '#e2e8f0' : '#1e2334'};
+      color: ${isLight ? '#0f172a' : '#ffffff'};
+    }
+    .ts-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.32;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ts-domain {
+      font-size: 11px;
+      color: ${isLight ? '#64748b' : '#98a2b3'};
+    }
+    .ts-note {
+      margin-top: 2px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: ${isLight ? '#f1f3f9' : '#0e111a'};
+      border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)'};
+      border-${payload.isRtl ? 'right' : 'left'}: 3px solid ${accent1};
+      color: ${isLight ? '#334155' : '#cbd5e1'};
+      word-break: break-word;
+    }
+    .ts-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      flex-wrap: wrap;
+    }
+    .ts-btn {
+      border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(255, 255, 255, 0.12)'};
+      background: ${isLight ? '#f1f3f9' : '#171b28'};
+      color: ${isLight ? '#0f172a' : '#f3f5f9'};
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.12s ease, transform 0.1s ease;
+    }
+    .ts-btn:hover {
+      background: ${isLight ? '#e2e8f0' : '#1e2334'};
+    }
+    .ts-btn.primary {
+      border: none;
+      background: linear-gradient(135deg, ${accent1}, ${accent2});
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, ${isLight ? '0.16' : '0.30'});
+    }
+    .ts-btn.primary:hover {
+      opacity: 0.95;
+    }
+    .ts-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      background: linear-gradient(90deg, ${accent1}, #10b981);
+      transform-origin: ${payload.isRtl ? 'right' : 'left'};
+      transition: transform ${durationMs}ms linear;
+    }
+  `;
 
   if (!stackHost) {
     stackHost = document.createElement('div');
     stackHost.id = STACK_ID;
-    stackHost.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;${isBottom ? 'bottom:8px;top:auto;' : 'top:8px;bottom:auto;'}${isLeft ? 'left:4px;right:auto;' : 'right:4px;left:auto;'}`;
-
     const root = stackHost.attachShadow({ mode: 'open' });
-    const isLight = payload.theme === 'light';
     const style = document.createElement('style');
-    style.textContent = `
-      :host { all: initial; }
-      .ts-stack {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        width: 368px;
-        max-width: calc(100vw - 24px);
-        max-height: calc(100vh - 24px);
-        overflow-y: auto;
-        padding: 8px 14px 22px 14px;
-      }
-      .ts-banner {
-        pointer-events: auto;
-        position: relative;
-        font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
-        direction: ${payload.isRtl ? 'rtl' : 'ltr'};
-        background: ${isLight ? 'rgba(255, 255, 255, 0.86)' : 'rgba(24, 26, 36, 0.84)'};
-        color: ${isLight ? '#0f172a' : '#f8fafc'};
-        border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.16)'};
-        border-radius: 16px;
-        box-shadow:
-          0 20px 48px rgba(0, 0, 0, ${isLight ? '0.18' : '0.52'}),
-          inset 0 1px 0 rgba(255, 255, 255, ${isLight ? '0.8' : '0.14'});
-        -webkit-backdrop-filter: blur(26px) saturate(185%);
-        backdrop-filter: blur(26px) saturate(185%);
-        padding: 12px 13px;
-        display: flex;
-        gap: 11px;
-        align-items: flex-start;
-        overflow: hidden;
-        transform: translateX(${isLeft ? '-120%' : '120%'});
-        opacity: 0;
-        transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
-      }
-      .ts-banner.ts-in {
-        transform: translateX(0);
-        opacity: 1;
-      }
-      .ts-banner.ts-out {
-        transform: translateX(${isLeft ? '-120%' : '120%'});
-        opacity: 0;
-        transition: transform 0.22s ease-in, opacity 0.18s ease-in;
-      }
-      .ts-app-icon {
-        width: 36px;
-        height: 36px;
-        border-radius: 9px;
-        flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
-      }
-      .ts-content {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-      }
-      .ts-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px;
-      }
-      .ts-app-meta {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 11px;
-        font-weight: 600;
-        color: ${isLight ? '#475569' : '#94a3b8'};
-      }
-      .ts-app-name {
-        color: ${isLight ? '#0f172a' : '#e2e8f0'};
-        font-weight: 700;
-      }
-      .ts-close {
-        width: 22px;
-        height: 22px;
-        border-radius: 999px;
-        border: none;
-        background: ${isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.1)'};
-        color: ${isLight ? '#475569' : '#cbd5e1'};
-        font-size: 14px;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        flex-shrink: 0;
-        transition: background 0.12s ease, color 0.12s ease;
-      }
-      .ts-close:hover {
-        background: ${isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.2)'};
-        color: ${isLight ? '#0f172a' : '#ffffff'};
-      }
-      .ts-title {
-        font-size: 13px;
-        font-weight: 700;
-        line-height: 1.32;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .ts-domain {
-        font-size: 11px;
-        color: ${isLight ? '#64748b' : '#94a3b8'};
-      }
-      .ts-note {
-        margin-top: 2px;
-        font-size: 11.5px;
-        line-height: 1.35;
-        padding: 5px 8px;
-        border-radius: 8px;
-        background: ${isLight ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.07)'};
-        border-${payload.isRtl ? 'right' : 'left'}: 2.5px solid ${accent1};
-        color: ${isLight ? '#334155' : '#e2e8f0'};
-        word-break: break-word;
-      }
-      .ts-actions {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        margin-top: 5px;
-        flex-wrap: wrap;
-      }
-      .ts-btn {
-        border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.14)'};
-        background: ${isLight ? 'rgba(255, 255, 255, 0.7)' : 'rgba(255, 255, 255, 0.08)'};
-        color: ${isLight ? '#0f172a' : '#f1f5f9'};
-        font-size: 11.5px;
-        font-weight: 600;
-        padding: 5px 10px;
-        border-radius: 8px;
-        cursor: pointer;
-        transition: background 0.12s ease, transform 0.1s ease;
-      }
-      .ts-btn:hover {
-        background: ${isLight ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.16)'};
-      }
-      .ts-btn.primary {
-        border: none;
-        background: linear-gradient(135deg, ${accent1}, ${accent2});
-        color: #ffffff;
-        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
-      }
-      .ts-btn.primary:hover {
-        opacity: 0.95;
-      }
-      .ts-progress {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        height: 2px;
-        width: 100%;
-        background: linear-gradient(90deg, ${accent1}, #10b981);
-        transform-origin: ${payload.isRtl ? 'right' : 'left'};
-        transition: transform ${durationMs}ms linear;
-      }
-    `;
     const list = document.createElement('div');
     list.className = 'ts-stack';
     root.append(style, list);
     (document.body || document.documentElement).appendChild(stackHost);
   }
+
+  stackHost.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;${isBottom ? 'bottom:8px;top:auto;' : 'top:8px;bottom:auto;'}${isLeft ? 'left:4px;right:auto;' : 'right:4px;left:auto;'}`;
+  const existingStyle = stackHost.shadowRoot.querySelector('style');
+  if (existingStyle) existingStyle.textContent = buildStackCss();
 
   const stackList = stackHost.shadowRoot.querySelector('.ts-stack');
   if (!stackList) return;
@@ -567,7 +574,7 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
   let injectedOnActive = false;
 
   if (toastMode !== 'off') {
-    const resolvedTheme = settings.theme === 'light' ? 'light' : 'dark';
+    const themeSetting = settings.theme || 'system';
     const domainLabel = isBundle
       ? t('tabsCount', count)
       : getDomainLabel(item.url || item.tabs?.[0]?.url);
@@ -575,7 +582,7 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
     const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
     const baseToastPayload = {
       isRtl: isAr,
-      theme: resolvedTheme,
+      themeSetting,
       autoHide: toastMode === 'autohide',
       durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
       position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
@@ -1248,7 +1255,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       case 'TEST_WAKE_TOAST': {
         const { settings } = await getAllState();
         const isAr = settings.lang === 'ar';
-        const resolvedTheme = settings.theme === 'light' ? 'light' : 'dark';
+        const themeSetting = settings.theme || 'system';
         const toastMode = settings.wakeToastMode || 'persistent';
         const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
         if (!isInjectableWebTab(activeTab)) {
@@ -1257,7 +1264,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
         const ok = await injectWakeToastOnTab(activeTab.id, {
           isRtl: isAr,
-          theme: resolvedTheme,
+          themeSetting,
           autoHide: toastMode === 'autohide',
           durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
           position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
