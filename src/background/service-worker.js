@@ -47,6 +47,267 @@ function normalizeUrlForCompare(url) {
   }
 }
 
+function isInjectableWebTab(tab) {
+  return Boolean(
+    tab?.id &&
+      typeof tab.url === 'string' &&
+      (tab.url.startsWith('http://') || tab.url.startsWith('https://'))
+  );
+}
+
+/**
+ * Self-contained DOM injection payload executed inside chrome.scripting.executeScript.
+ * Must remain isolated and dependency-free.
+ */
+function renderInPageWakeToast(payload) {
+  const HOST_ID = 'tabsnooze-wake-toast-host';
+  const existing = document.getElementById(HOST_ID);
+  if (existing) existing.remove();
+
+  const host = document.createElement('div');
+  host.id = HOST_ID;
+  host.style.cssText =
+    'position:fixed;top:18px;right:18px;z-index:2147483647;pointer-events:auto;';
+  if (payload.isRtl) {
+    host.style.right = 'auto';
+    host.style.left = '18px';
+  }
+
+  const shadow = host.attachShadow({ mode: 'open' });
+  const isLight = payload.theme === 'light';
+
+  const style = document.createElement('style');
+  style.textContent = `
+    :host { all: initial; }
+    .ts-card {
+      width: 340px;
+      max-width: calc(100vw - 36px);
+      font-family: 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
+      direction: ${payload.isRtl ? 'rtl' : 'ltr'};
+      background: ${isLight ? 'rgba(255,255,255,0.96)' : 'rgba(17,20,31,0.95)'};
+      color: ${isLight ? '#0f172a' : '#f3f5f9'};
+      border: 1px solid ${isLight ? 'rgba(79,70,229,0.28)' : 'rgba(129,140,248,0.35)'};
+      border-radius: 14px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, ${isLight ? '0.16' : '0.5'});
+      backdrop-filter: blur(12px);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: tsSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow: hidden;
+      position: relative;
+    }
+    @keyframes tsSlideIn {
+      from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .ts-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ts-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: ${isLight ? '#4f46e5' : '#a5b4fc'};
+    }
+    .ts-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+    .ts-close {
+      border: none;
+      background: transparent;
+      color: ${isLight ? '#64748b' : '#94a3b8'};
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .ts-close:hover {
+      background: ${isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)'};
+      color: ${isLight ? '#0f172a' : '#ffffff'};
+    }
+    .ts-title {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ts-domain {
+      font-size: 11px;
+      color: ${isLight ? '#64748b' : '#98a2b3'};
+    }
+    .ts-note {
+      font-size: 12px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: ${isLight ? '#f1f5f9' : 'rgba(255,255,255,0.05)'};
+      border-${payload.isRtl ? 'right' : 'left'}: 3px solid #6366f1;
+      color: ${isLight ? '#334155' : '#e2e8f0'};
+      word-break: break-word;
+    }
+    .ts-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .ts-btn {
+      border: 1px solid ${isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.12)'};
+      background: ${isLight ? '#f8fafc' : 'rgba(255,255,255,0.06)'};
+      color: ${isLight ? '#0f172a' : '#e2e8f0'};
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .ts-btn:hover {
+      background: ${isLight ? '#e2e8f0' : 'rgba(255,255,255,0.12)'};
+    }
+    .ts-btn.primary {
+      border: none;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #ffffff;
+    }
+    .ts-btn.primary:hover { opacity: 0.94; }
+    .ts-progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2.5px;
+      width: 100%;
+      background: linear-gradient(90deg, #6366f1, #10b981);
+      transform-origin: left;
+      transition: transform 12s linear;
+    }
+  `;
+
+  const card = document.createElement('div');
+  card.className = 'ts-card';
+
+  const head = document.createElement('div');
+  head.className = 'ts-head';
+
+  const badge = document.createElement('div');
+  badge.className = 'ts-badge';
+  badge.innerHTML = `<span class="ts-dot"></span><span>${payload.headerText}</span>`;
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'ts-close';
+  closeBtn.textContent = '×';
+  closeBtn.title = payload.dismissLabel;
+
+  head.append(badge, closeBtn);
+  card.appendChild(head);
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'ts-title';
+  titleEl.textContent = payload.title;
+  card.appendChild(titleEl);
+
+  if (payload.domain) {
+    const domEl = document.createElement('div');
+    domEl.className = 'ts-domain';
+    domEl.textContent = payload.domain;
+    card.appendChild(domEl);
+  }
+
+  if (payload.note) {
+    const noteEl = document.createElement('div');
+    noteEl.className = 'ts-note';
+    noteEl.textContent = `📝 ${payload.note}`;
+    card.appendChild(noteEl);
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'ts-actions';
+
+  if (payload.showOpenButton) {
+    const openBtn = document.createElement('button');
+    openBtn.className = 'ts-btn primary';
+    openBtn.textContent = payload.openLabel;
+    openBtn.addEventListener('click', () => {
+      chrome.runtime.sendMessage({
+        type: 'TOAST_OPEN_WOKEN',
+        tabId: payload.targetTabId,
+        windowId: payload.targetWindowId,
+        historyId: payload.historyId,
+      });
+      host.remove();
+    });
+    actions.appendChild(openBtn);
+  }
+
+  const snooze30Btn = document.createElement('button');
+  snooze30Btn.className = 'ts-btn';
+  snooze30Btn.textContent = payload.snooze30Label;
+  snooze30Btn.addEventListener('click', () => {
+    chrome.runtime.sendMessage({
+      type: 'TOAST_RESNOOZE',
+      historyId: payload.historyId,
+      closeTabIds: payload.openedTabIds,
+      minutes: 30,
+    });
+    host.remove();
+  });
+  actions.appendChild(snooze30Btn);
+
+  card.appendChild(actions);
+
+  const progress = document.createElement('div');
+  progress.className = 'ts-progress';
+  card.appendChild(progress);
+
+  shadow.append(style, card);
+  (document.body || document.documentElement).appendChild(host);
+
+  let timer = setTimeout(() => host.remove(), 12_000);
+  requestAnimationFrame(() => {
+    progress.style.transform = 'scaleX(0)';
+  });
+
+  card.addEventListener('mouseenter', () => {
+    clearTimeout(timer);
+    progress.style.transition = 'none';
+  });
+
+  card.addEventListener('mouseleave', () => {
+    timer = setTimeout(() => host.remove(), 4_000);
+  });
+
+  closeBtn.addEventListener('click', () => {
+    clearTimeout(timer);
+    host.remove();
+  });
+}
+
+async function injectWakeToastOnTab(tabId, payload) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      func: renderInPageWakeToast,
+      args: [payload],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function syncAlarmsAndBadge(stateArg) {
   const state = stateArg || (await getAllState());
   const activeSnoozes = state.snoozes.filter((s) => !s.paused && Number.isFinite(s.wakeAt));
@@ -113,7 +374,6 @@ async function safeCloseTabs(tabIds) {
   try {
     await chrome.tabs.remove(tabsToClose.map((t) => t.id));
   } catch {
-    // Fallback per tab
     for (const tab of tabsToClose) {
       try {
         await chrome.tabs.remove(tab.id);
@@ -196,7 +456,8 @@ async function openItemsInBrowser(targets, { skipIfAlreadyOpen = true, focus = f
   return openedTabs;
 }
 
-async function emitWakeNotification(item, historyId, openedTabs, settings, notifyOnly = false) {
+async function emitWakeNotificationAndToast(item, historyId, openedTabs, settings, notifyOnly = false) {
+  const isAr = settings.lang === 'ar';
   const t = createTranslator(settings.lang);
   const firstTab = openedTabs?.[0];
   const isBundle = item.kind === 'bundle';
@@ -216,13 +477,61 @@ async function emitWakeNotification(item, historyId, openedTabs, settings, notif
       ? `tabsnooze_focus_${firstTab.id}_${firstTab.windowId}`
       : `tabsnooze_info_${historyId}`;
 
+  // Inject floating in-page side popup toast when enabled
+  if (settings.wakeToast !== false) {
+    const resolvedTheme = settings.theme === 'light' ? 'light' : 'dark';
+    const domainLabel = isBundle
+      ? t('tabsCount', count)
+      : getDomainLabel(item.url || item.tabs?.[0]?.url);
+
+    const baseToastPayload = {
+      isRtl: isAr,
+      theme: resolvedTheme,
+      headerText: isBundle
+        ? isAr ? `TabSnooze · ${count} تابات جاهزة` : `TabSnooze · ${count} tabs ready`
+        : isAr ? 'TabSnooze · حان موعد التاب' : 'TabSnooze · Tab Ready',
+      title: item.title || domainLabel,
+      domain: domainLabel,
+      note: item.note || '',
+      historyId,
+      targetTabId: firstTab?.id ?? null,
+      targetWindowId: firstTab?.windowId ?? null,
+      openedTabIds: openedTabs.map((tab) => tab.id).filter(Number.isInteger),
+      openLabel: isAr ? 'فتح التاب' : 'Open Tab',
+      snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
+      dismissLabel: isAr ? 'إغلاق' : 'Dismiss',
+    };
+
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (isInjectableWebTab(activeTab)) {
+        await injectWakeToastOnTab(activeTab.id, {
+          ...baseToastPayload,
+          showOpenButton: notifyOnly || activeTab.id !== firstTab?.id,
+        });
+      }
+
+      if (!notifyOnly && isInjectableWebTab(firstTab) && firstTab.id !== activeTab?.id) {
+        // Slightly delay injection until newly created tab commits DOM
+        setTimeout(() => {
+          injectWakeToastOnTab(firstTab.id, {
+            ...baseToastPayload,
+            showOpenButton: false,
+          });
+        }, 700);
+      }
+    } catch {
+      // Ignore active tab lookup error
+    }
+  }
+
   try {
     await chrome.notifications.create(notifId, {
       type: 'basic',
       iconUrl: chrome.runtime.getURL('icons/icon128.png'),
       title,
       message,
-      priority: 1,
+      priority: 2,
     });
   } catch {
     // Notifications may be blocked at OS level
@@ -256,14 +565,20 @@ async function wakeSingleSnooze(item, state, { manual = false, nowMs = Date.now(
     note: item.note || '',
     snoozedAt: item.createdAt,
     wokenAt: nowMs,
-    status: notifyOnly ? 'notify-pending' : manual ? 'woken-manually' : 'woken',
+    status: notifyOnly ? 'notify-pending' : manual ? 'completed' : 'woken',
   };
 
   state.history.unshift(historyEntry);
   state.stats.totalWoken = (state.stats.totalWoken || 0) + targets.length;
 
   if (!manual) {
-    await emitWakeNotification(item, historyEntry.id, openedTabs, state.settings, notifyOnly);
+    await emitWakeNotificationAndToast(
+      item,
+      historyEntry.id,
+      openedTabs,
+      state.settings,
+      notifyOnly
+    );
   }
 
   if (item.repeat && item.repeat !== 'none') {
@@ -295,7 +610,6 @@ async function processDueSnoozes({ fromStartup = false } = {}) {
       return { wokenCount: 0 };
     }
 
-    // If Chrome was closed and many tabs became overdue, optionally show a digest notification
     if (
       fromStartup &&
       state.settings.overdueBehavior === 'digest' &&
@@ -376,7 +690,7 @@ async function createSnoozeFromPayload(payload) {
       title: isBundle
         ? (payload.bundleTitle || '').trim() || t('bundleDefaultTitle', cleanedTabs.length)
         : cleanedTabs[0].title,
-      url: isBundle ? cleanedTabs[0].url : cleanedTabs[0].url,
+      url: cleanedTabs[0].url,
       favIconUrl: cleanedTabs[0].favIconUrl,
       tabs: isBundle ? cleanedTabs : undefined,
       note: (payload.note || '').trim(),
@@ -487,6 +801,20 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
+  if (command === 'open-timeline') {
+    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (activeTab?.windowId && chrome.sidePanel?.open) {
+      try {
+        await chrome.sidePanel.open({ windowId: activeTab.windowId });
+        return;
+      } catch {
+        // Fallback to opening in new tab
+      }
+    }
+    await chrome.tabs.create({ url: chrome.runtime.getURL('src/sidepanel/sidepanel.html') });
+    return;
+  }
+
   if (command !== 'snooze-smart') return;
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!activeTab || !isSnoozableUrl(activeTab.url)) return;
@@ -558,7 +886,7 @@ chrome.notifications.onClicked.addListener((notificationId) => {
           }
           return;
         } catch {
-          // Tab may have been closed; ignore
+          // Tab may have been closed
         }
       }
     }
@@ -609,6 +937,23 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return { ok: true };
         });
 
+      case 'PEEK_SNOOZE':
+        return enqueueWork(async () => {
+          const state = await getAllState();
+          const item = state.snoozes.find((s) => s.id === message.id);
+          if (!item) return { ok: false };
+          const targets =
+            item.kind === 'bundle'
+              ? item.tabs || []
+              : [{ title: item.title, url: item.url, favIconUrl: item.favIconUrl }];
+          await openItemsInBrowser(targets, {
+            skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
+            focus: true,
+          });
+          // Deliberately keep item in state.snoozes with original wakeAt untouched
+          return { ok: true };
+        });
+
       case 'WAKE_NOW':
         return enqueueWork(async () => {
           const state = await getAllState();
@@ -625,6 +970,60 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await syncAlarmsAndBadge(state);
           return { ok: true };
         });
+
+      case 'TOAST_OPEN_WOKEN':
+        return enqueueWork(async () => {
+          if (Number.isInteger(message.tabId)) {
+            try {
+              await chrome.tabs.update(message.tabId, { active: true });
+              if (Number.isInteger(message.windowId)) {
+                await chrome.windows.update(message.windowId, { focused: true });
+              }
+              return { ok: true };
+            } catch {
+              // Fallback to opening from history entry
+            }
+          }
+          const state = await getAllState();
+          const entry = state.history.find((h) => h.id === message.historyId);
+          if (!entry) return { ok: false };
+          const targets =
+            entry.tabs?.length > 0
+              ? entry.tabs
+              : [{ title: entry.title, url: entry.url, favIconUrl: entry.favIconUrl }];
+          await openItemsInBrowser(targets, {
+            skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
+            focus: true,
+          });
+          if (entry.status === 'notify-pending') {
+            entry.status = 'woken';
+            await saveHistory(state.history);
+          }
+          return { ok: true };
+        });
+
+      case 'TOAST_RESNOOZE': {
+        const { history } = await getAllState();
+        const entry = history.find((h) => h.id === message.historyId);
+        if (!entry) return { ok: false };
+        const targets =
+          entry.tabs?.length > 0
+            ? entry.tabs
+            : [{ title: entry.title, url: entry.url, favIconUrl: entry.favIconUrl }];
+        const closeIds = Array.isArray(message.closeTabIds) ? message.closeTabIds : [];
+        const tabsPayload = targets.map((tgt, idx) => ({
+          ...tgt,
+          id: closeIds[idx],
+        }));
+        const mins = Math.max(5, Number(message.minutes) || 30);
+        return createSnoozeFromPayload({
+          tabs: tabsPayload,
+          wakeAt: Date.now() + mins * 60_000,
+          note: entry.note || '',
+          bundleTitle: entry.kind === 'bundle' ? entry.title : '',
+          closeOriginal: closeIds.length > 0,
+        });
+      }
 
       case 'OPEN_HISTORY_ITEM':
         return enqueueWork(async () => {
@@ -663,9 +1062,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           const state = await getAllState();
           const item = state.snoozes.find((s) => s.id === message.id);
           if (!item) return { ok: false };
-          if (typeof message.patch?.title === 'string') item.title = message.patch.title.trim() || item.title;
-          if (typeof message.patch?.note === 'string') item.note = message.patch.note.trim();
-          if (typeof message.patch?.paused === 'boolean') item.paused = message.patch.paused;
+          if (typeof message.patch?.title === 'string') {
+            item.title = message.patch.title.trim() || item.title;
+          }
+          if (typeof message.patch?.note === 'string') {
+            item.note = message.patch.note.trim();
+          }
+          if (typeof message.patch?.paused === 'boolean') {
+            item.paused = message.patch.paused;
+          }
           if (Number.isFinite(message.patch?.wakeAt)) {
             item.wakeAt = message.patch.wakeAt;
             const d = new Date(item.wakeAt);
@@ -733,6 +1138,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await syncAlarmsAndBadge(state);
           return { ok: true, added };
         });
+
+      case 'GET_COMMANDS':
+        return { ok: true, commands: await chrome.commands.getAll() };
+
+      case 'OPEN_SHORTCUTS_PAGE':
+        await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
+        return { ok: true };
 
       case 'PROCESS_DUE_NOW':
         return processDueSnoozes({ fromStartup: false });

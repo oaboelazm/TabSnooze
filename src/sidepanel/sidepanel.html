@@ -64,9 +64,10 @@
     <section id="settingsView" class="settings-view hidden">
       <div class="settings-head">
         <h2 data-i18n="settingsTitle">Preferences</h2>
-        <button id="closeSettingsBtn" type="button" class="btn-ghost" data-i18n="cancel">Close</button>
+        <button id="closeSettingsBtn" type="button" class="btn-ghost" data-i18n="doneClose">Done</button>
       </div>
 
+      <!-- Language, Theme & Date/Time Format -->
       <div class="settings-card">
         <label class="setting-row">
           <span data-i18n="settingLang">Language</span>
@@ -85,6 +86,27 @@
           </select>
         </label>
 
+        <label class="setting-row">
+          <span data-i18n="settingDateFormat">Date format</span>
+          <select id="setDateFormat">
+            <option value="dd/mm/yyyy" data-i18n="dateFmtDMY">DD/MM/YYYY (31/12/2026)</option>
+            <option value="mm/dd/yyyy" data-i18n="dateFmtMDY">MM/DD/YYYY (12/31/2026)</option>
+            <option value="yyyy-mm-dd" data-i18n="dateFmtYMD">YYYY-MM-DD (2026-12-31)</option>
+            <option value="text" data-i18n="dateFmtText">31 Dec 2026</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingTimeFormat">Clock format</span>
+          <select id="setTimeFormat">
+            <option value="12h" data-i18n="time12h">12-hour (7:00 PM)</option>
+            <option value="24h" data-i18n="time24h">24-hour (19:00)</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Schedule & Wake Behavior -->
+      <div class="settings-card">
         <label class="setting-row">
           <span data-i18n="settingQuickMins">Quick Nap minutes</span>
           <input id="setQuickMinutes" type="number" min="1" max="240" step="5" />
@@ -119,9 +141,14 @@
         <label class="setting-row">
           <span data-i18n="settingWakeMode">When tab wakes up</span>
           <select id="setWakeBehavior">
-            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + notify</option>
-            <option value="notify-only" data-i18n="wakeNotifyOnly">Notify only (open on click)</option>
+            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + popup alert</option>
+            <option value="notify-only" data-i18n="wakeNotifyOnly">Popup alert only (open on click)</option>
           </select>
+        </label>
+
+        <label class="setting-check">
+          <input id="setWakeToast" type="checkbox" />
+          <span data-i18n="settingWakeToast">Show floating side popup inside active tab on wake-up</span>
         </label>
 
         <label class="setting-check">
@@ -140,6 +167,15 @@
         </label>
       </div>
 
+      <!-- Keyboard Shortcuts -->
+      <div class="settings-card">
+        <div class="backup-title" data-i18n="shortcutsTitle">Quick Access & Shortcuts</div>
+        <p class="shortcuts-desc" data-i18n="shortcutsDesc">Pin TabSnooze to Chrome’s toolbar for 1-click access, or use keyboard shortcuts:</p>
+        <div id="shortcutsList" class="shortcuts-list"></div>
+        <button id="openShortcutsPageBtn" type="button" class="btn-ghost" data-i18n="customizeShortcuts">Customize Shortcuts in Chrome</button>
+      </div>
+
+      <!-- Backup -->
       <div class="settings-card">
         <div class="backup-title" data-i18n="backupTitle">Local Backup (100% Offline)</div>
         <div class="backup-actions">
@@ -165,13 +201,13 @@
         <input id="editTitleInput" type="text" maxlength="140" />
       </label>
       <label class="modal-field">
-        <span data-i18n="notePlaceholder">Note</span>
+        <span data-i18n="detailsNoteLabel">Your Note</span>
         <input id="editNoteInput" type="text" maxlength="160" />
       </label>
-      <label class="modal-field">
+      <div class="modal-field">
         <span data-i18n="dateTimeLabel">Wake date & time</span>
-        <input id="editWakeInput" type="datetime-local" />
-      </label>
+        <div id="editWakePicker"></div>
+      </div>
       <label class="modal-field">
         <span data-i18n="repeatLabel">Repeat</span>
         <select id="editRepeatSelect">

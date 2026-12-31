@@ -17,7 +17,10 @@ export const DEFAULT_SETTINGS = {
   weekendStartDay: 6, // 6 = Saturday, 5 = Friday
   weekStartDay: 1,    // 1 = Monday, 0 = Sunday
   quickMinutes: 30,
+  dateFormat: 'dd/mm/yyyy', // 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd' | 'text'
+  timeFormat: '12h',        // '12h' | '24h'
   wakeBehavior: 'auto-open',   // 'auto-open' | 'notify-only'
+  wakeToast: true,             // Show floating side popup inside active/woken web tab
   overdueBehavior: 'auto-open', // 'auto-open' | 'digest'
   keepTabOpen: false,
   skipIfAlreadyOpen: true,

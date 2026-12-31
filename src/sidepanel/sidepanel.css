@@ -217,6 +217,7 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
+  cursor: pointer;
 }
 
 .card-main {
@@ -247,6 +248,23 @@
 }
 
 .card-title-btn:hover {
+  color: var(--accent);
+}
+
+.expand-chevron {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  transition: transform 0.15s ease, color 0.12s ease;
+}
+
+.snooze-card.expanded .expand-chevron {
+  transform: rotate(180deg);
   color: var(--accent);
 }
 
@@ -290,9 +308,55 @@
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-inline-start: 3px solid var(--accent);
-  padding: 5px 9px;
+  padding: 6px 9px;
   border-radius: 7px;
   word-break: break-word;
+}
+
+.card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+}
+
+.details-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.details-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+[dir='rtl'] .details-label {
+  text-transform: none;
+  letter-spacing: 0 !important;
+}
+
+.details-url {
+  color: var(--accent);
+  text-decoration: none;
+  word-break: break-all;
+  font-size: 11px;
+}
+
+.details-url:hover {
+  text-decoration: underline;
+}
+
+.details-muted {
+  color: var(--text-dim);
+  font-style: italic;
 }
 
 .card-bottom {
@@ -309,6 +373,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .card-countdown {
@@ -324,9 +389,13 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: wrap;
 }
 
 .act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11px;
   font-weight: 600;
   padding: 4px 8px;
@@ -348,6 +417,12 @@
   color: var(--text);
 }
 
+.act-btn.success:hover {
+  background: var(--success-soft);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: var(--success);
+}
+
 .act-btn.danger:hover {
   background: var(--danger-soft);
   border-color: rgba(239, 68, 68, 0.35);
@@ -358,10 +433,6 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-input);
-  border: 1px solid var(--border);
 }
 
 .bundle-link {
@@ -372,8 +443,10 @@
   font-size: 11.5px;
   color: var(--text-muted);
   text-decoration: none;
-  padding: 3px 4px;
+  padding: 4px 6px;
   border-radius: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
 }
 
 .bundle-link:hover {
@@ -449,7 +522,7 @@
   border-radius: var(--radius-sm);
   padding: 5px 8px;
   font-size: 12px;
-  min-width: 140px;
+  min-width: 145px;
 }
 
 .setting-check {
@@ -464,6 +537,41 @@
   accent-color: var(--accent);
   width: 15px;
   height: 15px;
+}
+
+.shortcuts-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+}
+
+.shortcut-key {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-strong);
+  color: var(--accent);
+  direction: ltr;
 }
 
 .backup-title {
@@ -503,7 +611,9 @@
 
 .modal-card {
   width: 100%;
-  max-width: 360px;
+  max-width: 390px;
+  max-height: 90vh;
+  overflow-y: auto;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
@@ -527,8 +637,8 @@
   color: var(--text-muted);
 }
 
-.modal-field input,
-.modal-field select {
+.modal-field > input,
+.modal-field > select {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);

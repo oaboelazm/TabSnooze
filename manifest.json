@@ -2,15 +2,20 @@
   "manifest_version": 3,
   "name": "TabSnooze — Smart Tab Reminder & Workspace",
   "short_name": "TabSnooze",
-  "version": "1.0.0",
-  "description": "Snooze browser tabs like emails with quick presets, recurring schedules, context notes, and multi-tab bundles. 100% local & private.",
+  "version": "1.1.0",
+  "description": "Snooze browser tabs like emails with quick presets, recurring schedules, context notes, custom date/time formats, and live wake popups. 100% local & private.",
   "permissions": [
     "tabs",
     "alarms",
     "storage",
     "notifications",
     "contextMenus",
-    "sidePanel"
+    "sidePanel",
+    "scripting"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ],
   "background": {
     "service_worker": "src/background/service-worker.js",
@@ -40,13 +45,19 @@
       "suggested_key": {
         "default": "Alt+S"
       },
-      "description": "Open TabSnooze quick snooze"
+      "description": "Open TabSnooze quick snooze popup"
     },
     "snooze-smart": {
       "suggested_key": {
         "default": "Alt+Shift+S"
       },
       "description": "Quick snooze active tab to evening or tomorrow morning"
+    },
+    "open-timeline": {
+      "suggested_key": {
+        "default": "Alt+Shift+T"
+      },
+      "description": "Open TabSnooze Timeline side panel"
     }
   }
 }

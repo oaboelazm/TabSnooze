@@ -3,8 +3,12 @@ import test from 'node:test';
 import {
   computeNextRecurringWake,
   computePresetWakeTime,
+  formatClockTime,
+  formatDateOnly,
+  formatExactDateTime,
   formatRelativeCountdown,
   getDomainLabel,
+  getPresetSublabel,
   groupSnoozesByBucket,
   isSnoozableUrl,
 } from '../src/shared/time.js';
@@ -15,6 +19,9 @@ const BASE_SETTINGS = {
   weekendStartDay: 6, // Saturday
   weekStartDay: 1,    // Monday
   quickMinutes: 30,
+  dateFormat: 'dd/mm/yyyy',
+  timeFormat: '12h',
+  lang: 'en',
 };
 
 test('isSnoozableUrl filters blank/newtab and accepts http/https/file', () => {
@@ -31,14 +38,38 @@ test('getDomainLabel cleans www and handles local files', () => {
   assert.equal(getDomainLabel('file:///C:/test.pdf'), 'local-file');
 });
 
+test('formatDateOnly and formatClockTime obey user dateFormat and timeFormat preferences', () => {
+  const sample = new Date(2026, 11, 31, 19, 5, 0, 0).getTime(); // Dec 31, 2026 19:05
+  assert.equal(formatDateOnly(sample, { ...BASE_SETTINGS, dateFormat: 'dd/mm/yyyy' }), '31/12/2026');
+  assert.equal(formatDateOnly(sample, { ...BASE_SETTINGS, dateFormat: 'mm/dd/yyyy' }), '12/31/2026');
+  assert.equal(formatDateOnly(sample, { ...BASE_SETTINGS, dateFormat: 'yyyy-mm-dd' }), '2026-12-31');
+
+  assert.equal(formatClockTime(sample, { ...BASE_SETTINGS, timeFormat: '12h' }), '7:05 PM');
+  assert.equal(formatClockTime(sample, { ...BASE_SETTINGS, timeFormat: '24h' }), '19:05');
+
+  const exact = formatExactDateTime(sample, {
+    ...BASE_SETTINGS,
+    dateFormat: 'dd/mm/yyyy',
+    timeFormat: '24h',
+  });
+  assert.equal(exact.includes('31/12/2026'), true);
+  assert.equal(exact.includes('19:05'), true);
+});
+
+test('getPresetSublabel formats weekend dates according to dateFormat and timeFormat', () => {
+  const wed = new Date(2026, 11, 30, 12, 0, 0, 0).getTime(); // Wed Dec 30 2026
+  const wakeAt = computePresetWakeTime('weekend', wed, BASE_SETTINGS); // Sat Jan 2 10:00
+  const dmy = getPresetSublabel('weekend', wakeAt, wed, { ...BASE_SETTINGS, dateFormat: 'dd/mm/yyyy', timeFormat: '24h' });
+  assert.equal(dmy.includes('02/01'), true);
+  assert.equal(dmy.includes('10:00'), true);
+});
+
 test('computePresetWakeTime handles evening rollover when near or past eveningHour', () => {
-  // 2:00 PM local -> evening is same day 7:00 PM
   const afternoon = new Date(2026, 5, 10, 14, 0, 0, 0).getTime();
   const wake1 = new Date(computePresetWakeTime('evening', afternoon, BASE_SETTINGS));
   assert.equal(wake1.getDate(), 10);
   assert.equal(wake1.getHours(), 19);
 
-  // 6:50 PM local (within 15m of 7 PM) -> rolls to tomorrow 7:00 PM
   const tooLate = new Date(2026, 5, 10, 18, 50, 0, 0).getTime();
   const wake2 = new Date(computePresetWakeTime('evening', tooLate, BASE_SETTINGS));
   assert.equal(wake2.getDate(), 11);
@@ -46,28 +77,26 @@ test('computePresetWakeTime handles evening rollover when near or past eveningHo
 });
 
 test('computePresetWakeTime supports Friday-start MENA weekend and Sunday-start workweek', () => {
-  // Wednesday Jun 10 2026 (getDay() === 3)
   const wed = new Date(2026, 5, 10, 12, 0, 0, 0).getTime();
   const menaSettings = { ...BASE_SETTINGS, weekendStartDay: 5, weekStartDay: 0 };
 
   const weekendWake = new Date(computePresetWakeTime('weekend', wed, menaSettings));
-  assert.equal(weekendWake.getDay(), 5); // Friday
+  assert.equal(weekendWake.getDay(), 5);
   assert.equal(weekendWake.getHours(), 10);
 
   const nextWeekWake = new Date(computePresetWakeTime('next_week', wed, menaSettings));
-  assert.equal(nextWeekWake.getDay(), 0); // Sunday
+  assert.equal(nextWeekWake.getDay(), 0);
   assert.equal(nextWeekWake.getHours(), 9);
 });
 
 test('computePresetWakeTime clamps month end cleanly', () => {
   const jan31 = new Date(2026, 0, 31, 10, 0, 0, 0).getTime();
   const nextMonth = new Date(computePresetWakeTime('next_month', jan31, BASE_SETTINGS));
-  assert.equal(nextMonth.getMonth(), 1); // February
+  assert.equal(nextMonth.getMonth(), 1);
   assert.equal(nextMonth.getDate(), 28);
 });
 
 test('computeNextRecurringWake skips weekend for weekdays repeat', () => {
-  // Friday Jun 12 2026 09:00 -> next workday for Mon-Fri should be Monday Jun 15 09:00
   const fri9am = new Date(2026, 5, 12, 9, 0, 0, 0).getTime();
   const item = {
     wakeAt: fri9am,
@@ -75,7 +104,7 @@ test('computeNextRecurringWake skips weekend for weekdays repeat', () => {
     repeatConfig: { hour: 9, minute: 0, dayOfWeek: 5, workdays: [1, 2, 3, 4, 5] },
   };
   const next = new Date(computeNextRecurringWake(item, fri9am, BASE_SETTINGS));
-  assert.equal(next.getDay(), 1); // Monday
+  assert.equal(next.getDay(), 1);
   assert.equal(next.getDate(), 15);
   assert.equal(next.getHours(), 9);
 });

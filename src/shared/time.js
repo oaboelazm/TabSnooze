@@ -5,7 +5,14 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 function withSettings(settings) {
+  if (typeof settings === 'string') {
+    return { ...DEFAULT_SETTINGS, lang: settings };
+  }
   return { ...DEFAULT_SETTINGS, ...(settings || {}) };
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
 }
 
 function setWallClock(baseDate, hour, minute = 0) {
@@ -73,8 +80,6 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
 
     case 'tomorrow': {
       const candidate = setWallClock(now, settings.morningHour, 0);
-      // If it is very early (e.g. 1 AM - 7 AM), "This Morning" at morningHour makes more sense
-      // than skipping an entire day; otherwise schedule next calendar morning.
       if (candidate.getTime() <= nowMs + 45 * MINUTE_MS) {
         candidate.setDate(candidate.getDate() + 1);
       }
@@ -146,21 +151,61 @@ export function computeNextRecurringWake(item, fromMs = Date.now(), rawSettings 
     if (repeat === 'weekly' && dow === targetDow) return candidate.getTime();
   }
 
-  // Fallback 7 days forward
   return fromMs + 7 * DAY_MS;
 }
 
-export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), lang = 'en') {
-  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+export function formatClockTime(ms, rawSettings = DEFAULT_SETTINGS, { compactZeroMinutes = false } = {}) {
+  const settings = withSettings(rawSettings);
+  const d = new Date(ms);
+  const h = d.getHours();
+  const m = d.getMinutes();
+
+  if (settings.timeFormat === '24h') {
+    return `${pad2(h)}:${pad2(m)}`;
+  }
+
+  const isPm = h >= 12;
+  const h12 = h % 12 || 12;
+  const suffix = settings.lang === 'ar' ? (isPm ? 'م' : 'ص') : (isPm ? 'PM' : 'AM');
+  if (compactZeroMinutes && m === 0) {
+    return `${h12} ${suffix}`;
+  }
+  return `${h12}:${pad2(m)} ${suffix}`;
+}
+
+export function formatDateOnly(ms, rawSettings = DEFAULT_SETTINGS, { includeYear = true } = {}) {
+  const settings = withSettings(rawSettings);
+  const d = new Date(ms);
+  const dd = pad2(d.getDate());
+  const mm = pad2(d.getMonth() + 1);
+  const yyyy = String(d.getFullYear());
+
+  switch (settings.dateFormat) {
+    case 'mm/dd/yyyy':
+      return includeYear ? `${mm}/${dd}/${yyyy}` : `${mm}/${dd}`;
+    case 'yyyy-mm-dd':
+      return includeYear ? `${yyyy}-${mm}-${dd}` : `${mm}-${dd}`;
+    case 'text': {
+      const locale = settings.lang === 'ar' ? 'ar-EG' : 'en-GB';
+      return new Intl.DateTimeFormat(locale, {
+        day: 'numeric',
+        month: 'short',
+        ...(includeYear ? { year: 'numeric' } : {}),
+      }).format(d);
+    }
+    case 'dd/mm/yyyy':
+    default:
+      return includeYear ? `${dd}/${mm}/${yyyy}` : `${dd}/${mm}`;
+  }
+}
+
+export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), rawSettings = DEFAULT_SETTINGS) {
+  const settings = withSettings(rawSettings);
   const target = new Date(wakeAt);
   const now = new Date(nowMs);
-  const hasMinutes = target.getMinutes() !== 0;
-  const timeStr = new Intl.DateTimeFormat(locale, {
-    hour: 'numeric',
-    ...(hasMinutes || presetId === 'quick' || presetId === 'two_hours'
-      ? { minute: '2-digit' }
-      : {}),
-  }).format(target);
+  const timeStr = formatClockTime(wakeAt, settings, {
+    compactZeroMinutes: presetId !== 'quick' && presetId !== 'two_hours',
+  });
 
   if (presetId === 'quick' || presetId === 'two_hours') {
     return timeStr;
@@ -171,18 +216,16 @@ export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), lang = '
   const isTomorrow = isSameLocalDay(target, tomorrow);
 
   if (sameDay) {
-    return `${lang === 'ar' ? 'اليوم' : 'Today'} · ${timeStr}`;
+    return `${settings.lang === 'ar' ? 'اليوم' : 'Today'} · ${timeStr}`;
   }
   if (isTomorrow) {
-    return `${lang === 'ar' ? 'غداً' : 'Tomorrow'} · ${timeStr}`;
+    return `${settings.lang === 'ar' ? 'غداً' : 'Tomorrow'} · ${timeStr}`;
   }
 
-  const dayStr = new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  }).format(target);
-  return `${dayStr} · ${timeStr}`;
+  const locale = settings.lang === 'ar' ? 'ar-EG' : 'en-US';
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(target);
+  const datePart = formatDateOnly(wakeAt, settings, { includeYear: false });
+  return `${weekday}, ${datePart} · ${timeStr}`;
 }
 
 export function isSameLocalDay(a, b) {
@@ -193,15 +236,13 @@ export function isSameLocalDay(a, b) {
   );
 }
 
-export function formatExactDateTime(ms, lang = 'en') {
-  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
-  return new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(ms));
+export function formatExactDateTime(ms, rawSettings = DEFAULT_SETTINGS) {
+  const settings = withSettings(rawSettings);
+  const locale = settings.lang === 'ar' ? 'ar-EG' : 'en-US';
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(ms));
+  const datePart = formatDateOnly(ms, settings, { includeYear: true });
+  const timePart = formatClockTime(ms, settings, { compactZeroMinutes: false });
+  return `${weekday}, ${datePart} · ${timePart}`;
 }
 
 export function formatRelativeCountdown(wakeAt, nowMs = Date.now(), lang = 'en') {
@@ -271,6 +312,5 @@ export function groupSnoozesByBucket(items, nowMs = Date.now()) {
 
 export function formatDateTimeLocalInput(ms) {
   const d = new Date(ms);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }

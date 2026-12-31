@@ -1,8 +1,8 @@
+import { createDateTimePicker } from '../shared/datetime-picker.js';
 import { createTranslator } from '../shared/i18n.js';
 import { getAllState } from '../shared/storage.js';
 import {
   computePresetWakeTime,
-  formatDateTimeLocalInput,
   formatRelativeCountdown,
   getDomainLabel,
   getPresetSublabel,
@@ -14,49 +14,49 @@ const PRESET_DEFS = [
     id: 'quick',
     tone: 'indigo',
     key: '1',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
   },
   {
     id: 'two_hours',
     tone: 'indigo',
     key: '2',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
   },
   {
     id: 'evening',
     tone: 'violet',
     key: '3',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   },
   {
     id: 'tomorrow',
     tone: 'amber',
     key: '4',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a5 5 0 0 0-10 0"/><line x1="12" y1="9" x2="12" y2="2"/><line x1="4.22" y1="10.22" x2="5.64" y2="11.64"/><line x1="1" y1="18" x2="3" y2="18"/><line x1="21" y1="18" x2="23" y2="18"/><line x1="18.36" y1="11.64" x2="19.78" y2="10.22"/><line x1="23" y1="22" x2="1" y2="22"/><polyline points="8 6 12 2 16 6"/></svg>`,
   },
   {
     id: 'weekend',
     tone: 'emerald',
     key: '5',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`,
   },
   {
     id: 'next_week',
     tone: 'indigo',
     key: '6',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
   },
   {
     id: 'next_month',
     tone: 'violet',
     key: '7',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15.5v2l1 1"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><circle cx="17.5" cy="17.5" r="4.5"/><path d="M17.5 15.5v2l1 1"/></svg>`,
   },
   {
     id: 'pick',
     tone: 'emerald',
     key: '8',
-    icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
+    icon: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
   },
 ];
 
@@ -67,9 +67,9 @@ let activeTab = null;
 let selectedTabs = [];
 let windowTabs = [];
 let currentWindowId = null;
+let customPicker = null;
 
 const el = {
-  langQuickBtn: document.getElementById('langQuickBtn'),
   waitingBadgePill: document.getElementById('waitingBadgePill'),
   openDashboardBtn: document.getElementById('openDashboardBtn'),
   openSettingsBtn: document.getElementById('openSettingsBtn'),
@@ -88,7 +88,7 @@ const el = {
   noteInput: document.getElementById('noteInput'),
   presetsSection: document.getElementById('presetsSection'),
   customDrawer: document.getElementById('customDrawer'),
-  customDateInput: document.getElementById('customDateInput'),
+  customDatePicker: document.getElementById('customDatePicker'),
   repeatSelect: document.getElementById('repeatSelect'),
   customError: document.getElementById('customError'),
   customCancelBtn: document.getElementById('customCancelBtn'),
@@ -98,6 +98,7 @@ const el = {
   undoBtn: document.getElementById('undoBtn'),
   viewAllLink: document.getElementById('viewAllLink'),
   upcomingList: document.getElementById('upcomingList'),
+  shortcutHintBtn: document.getElementById('shortcutHintBtn'),
 };
 
 function applyThemeAndLocale(settings) {
@@ -105,7 +106,6 @@ function applyThemeAndLocale(settings) {
   t = createTranslator(lang);
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-  el.langQuickBtn.textContent = lang === 'ar' ? 'EN' : 'عربي';
 
   let resolvedTheme = settings.theme || 'dark';
   if (resolvedTheme === 'system') {
@@ -214,10 +214,10 @@ function renderPresets() {
       if (preset.id === 'quick') {
         const mins = appState.settings.quickMinutes || 30;
         sub = appState.settings.lang === 'ar'
-          ? `بعد ${mins} د · ${getPresetSublabel('quick', wakeAt, nowMs, 'ar')}`
-          : `${mins}m · ${getPresetSublabel('quick', wakeAt, nowMs, 'en')}`;
+          ? `بعد ${mins} د · ${getPresetSublabel('quick', wakeAt, nowMs, appState.settings)}`
+          : `${mins}m · ${getPresetSublabel('quick', wakeAt, nowMs, appState.settings)}`;
       } else {
-        sub = getPresetSublabel(preset.id, wakeAt, nowMs, appState.settings.lang);
+        sub = getPresetSublabel(preset.id, wakeAt, nowMs, appState.settings);
       }
     }
 
@@ -260,10 +260,17 @@ function renderUpcoming() {
     fav.className = 'favicon-box';
     renderFavicon(fav, item.favIconUrl, getDomainLabel(item.url));
 
-    const title = document.createElement('div');
-    title.className = 'mini-title';
-    title.textContent = item.title;
-    title.title = item.note ? `${item.title}\n📝 ${item.note}` : item.title;
+    // Clicking title peeks at the tab while preserving its snooze schedule
+    const titleBtn = document.createElement('button');
+    titleBtn.type = 'button';
+    titleBtn.className = 'mini-title-btn';
+    titleBtn.textContent = item.title;
+    titleBtn.title = item.note
+      ? `${item.title}\n📝 ${item.note}\n(${t('peekTitle')})`
+      : t('peekTitle');
+    titleBtn.addEventListener('click', async () => {
+      await chrome.runtime.sendMessage({ type: 'PEEK_SNOOZE', id: item.id });
+    });
 
     const time = document.createElement('span');
     time.className = 'mini-time';
@@ -272,14 +279,13 @@ function renderUpcoming() {
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 'mini-open';
-    openBtn.title = t('wakeNow');
+    openBtn.title = t('peekTitle');
     openBtn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>`;
     openBtn.addEventListener('click', async () => {
-      await chrome.runtime.sendMessage({ type: 'WAKE_NOW', id: item.id });
-      await refreshState();
+      await chrome.runtime.sendMessage({ type: 'PEEK_SNOOZE', id: item.id });
     });
 
-    row.append(fav, title, time, openBtn);
+    row.append(fav, titleBtn, time, openBtn);
     el.upcomingList.appendChild(row);
   }
 }
@@ -325,7 +331,15 @@ function handlePresetClick(presetId) {
     el.customDrawer.classList.toggle('hidden', !opening);
     if (opening) {
       const defaultWake = computePresetWakeTime('tomorrow', Date.now(), appState.settings);
-      el.customDateInput.value = formatDateTimeLocalInput(defaultWake);
+      if (!customPicker) {
+        customPicker = createDateTimePicker(el.customDatePicker, {
+          settings: appState.settings,
+          t,
+          initialMs: defaultWake,
+        });
+      } else {
+        customPicker.setValue(defaultWake, appState.settings, t);
+      }
       el.customError.classList.add('hidden');
     }
     renderPresets();
@@ -351,9 +365,24 @@ async function openDashboard(hashTab = 'upcoming') {
   window.close();
 }
 
+async function refreshShortcutBadge() {
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'GET_COMMANDS' });
+    const execCmd = res?.commands?.find((c) => c.name === '_execute_action');
+    if (execCmd?.shortcut) {
+      el.shortcutHintBtn.textContent = execCmd.shortcut;
+    }
+  } catch {
+    // Ignore
+  }
+}
+
 async function refreshState() {
   appState = await getAllState();
   applyThemeAndLocale(appState.settings);
+  if (customPicker && !el.customDrawer.classList.contains('hidden')) {
+    customPicker.setValue(customPicker.getValue(), appState.settings, t);
+  }
   renderTargetSection();
   renderPresets();
   renderUpcoming();
@@ -372,6 +401,7 @@ async function init() {
   }
 
   await refreshState();
+  refreshShortcutBadge();
 }
 
 el.scopeCurrentBtn.addEventListener('click', () => {
@@ -392,18 +422,10 @@ el.scopeWindowBtn.addEventListener('click', () => {
   renderPresets();
 });
 
-el.langQuickBtn.addEventListener('click', async () => {
-  const nextLang = appState?.settings?.lang === 'ar' ? 'en' : 'ar';
-  await chrome.runtime.sendMessage({
-    type: 'SAVE_SETTINGS',
-    settings: { lang: nextLang },
-  });
-  await refreshState();
-});
-
 el.openDashboardBtn.addEventListener('click', () => openDashboard('upcoming'));
 el.viewAllLink.addEventListener('click', () => openDashboard('upcoming'));
 el.openSettingsBtn.addEventListener('click', () => openDashboard('settings'));
+el.shortcutHintBtn.addEventListener('click', () => openDashboard('settings'));
 
 el.customCancelBtn.addEventListener('click', () => {
   el.customDrawer.classList.add('hidden');
@@ -411,8 +433,13 @@ el.customCancelBtn.addEventListener('click', () => {
 });
 
 el.customConfirmBtn.addEventListener('click', () => {
-  const parsed = new Date(el.customDateInput.value).getTime();
-  if (!Number.isFinite(parsed) || parsed <= Date.now() + 15_000) {
+  const parsed = customPicker ? customPicker.getValue() : NaN;
+  if (!Number.isFinite(parsed)) {
+    el.customError.textContent = t('invalidDateInput');
+    el.customError.classList.remove('hidden');
+    return;
+  }
+  if (parsed <= Date.now() + 15_000) {
     el.customError.textContent = t('invalidPastTime');
     el.customError.classList.remove('hidden');
     return;

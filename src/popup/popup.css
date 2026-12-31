@@ -62,27 +62,11 @@ body {
   gap: 6px;
 }
 
-.lang-pill {
-  font-size: 11px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  color: var(--text-muted);
-  transition: all 0.12s ease;
-}
-
-.lang-pill:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
-}
-
 .header-dash-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
+  padding: 5px 10px;
 }
 
 /* Target Card */
@@ -298,22 +282,26 @@ body {
   gap: 9px;
 }
 
-.custom-row {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 8px;
-}
-
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   font-size: 11px;
   color: var(--text-muted);
 }
 
-.field input,
-.field select {
+.custom-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.repeat-field {
+  flex: 1;
+}
+
+.repeat-field select {
   background: var(--bg-input);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -325,14 +313,12 @@ body {
 .custom-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
+  gap: 6px;
 }
 
 .error-text {
   color: var(--danger);
   font-size: 11px;
-  margin-inline-end: auto;
 }
 
 /* Toast */
@@ -424,14 +410,20 @@ body {
   background: var(--bg-card-hover);
 }
 
-.mini-title {
+.mini-title-btn {
   flex: 1;
   min-width: 0;
+  text-align: start;
+  padding: 0;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.mini-title-btn:hover {
+  color: var(--accent);
 }
 
 .mini-time {
@@ -467,8 +459,15 @@ body {
 
 .kbd-hint {
   font-size: 10px;
-  padding: 1px 6px;
+  font-weight: 600;
+  padding: 2px 7px;
   border-radius: 5px;
   border: 1px solid var(--border);
   background: var(--bg-card);
+  color: var(--text-muted);
+}
+
+.kbd-hint:hover {
+  border-color: var(--accent);
+  color: var(--text);
 }
