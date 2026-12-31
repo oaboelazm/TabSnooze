@@ -11,7 +11,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Bilingual](https://img.shields.io/badge/Languages-English_%26_%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A%D8%A9-8b5cf6?style=flat-square)](src/shared/i18n.js)
 
-**[Official Landing Page](https://oaboelazm.github.io/TabSnoozePage/)** · **[User Guide](docs/GUIDE.md)** · **[Privacy Policy](PRIVACY.md)**
+**[Official Landing Page](https://oaboelazm.github.io/TabSnooze/)** · **[User Guide](docs/GUIDE.md)** · **[Privacy Policy](PRIVACY.md)**
 
 </div>
 
