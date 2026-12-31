@@ -58,7 +58,7 @@ function isInjectableWebTab(tab) {
 }
 
 /**
- * Self-contained macOS-style notification stack synchronized across all browser tabs.
+ * Self-contained floating alert stack synchronized across all browser tabs.
  * Executed inside chrome.scripting.executeScript — must remain completely standalone.
  */
 function syncInPageToastStack(toasts, config) {
@@ -1020,7 +1020,7 @@ async function setupContextMenus() {
   }
 }
 
-// Keep active macOS-style banners visible across tab switches, page loads, and window focus
+// Keep active wake alerts visible across tab switches, page loads, and window focus
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
   try {
     const tab = await chrome.tabs.get(tabId);
@@ -1461,7 +1461,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             domain: getDomainLabel(activeTab.url),
             note: isAr
               ? 'التنبيه ده هيفضل ظاهر معاك لو غيرت التابات، والوقت هيتحدّث تلقائياً.'
-              : 'This banner stays visible across tabs until dismissed, with a live timer.',
+              : 'This alert stays visible across tabs until dismissed, with a live timer.',
             bundleCount: 1,
             notifyOnly: false,
             isPreviewTest: true,

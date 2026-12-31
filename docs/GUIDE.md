@@ -1,6 +1,6 @@
 # TabSnooze User Guide
 
-Welcome to **TabSnooze** — a local-first Chrome extension that helps you clear tab clutter without losing track of anything important.
+Welcome to **TabSnooze** — a local-first Chrome extension that lets you snooze browser tabs like Alerts so you save RAM, eliminate distraction, and stay on schedule.
 
 ---
 
@@ -26,9 +26,9 @@ You can inspect and manage everything directly inside the **Popup → Timeline**
 
 ---
 
-## 3. macOS-Style Side Wake Banners
+## 3. Floating Cross-Tab Wake Alerts
 When a snoozed tab reaches its wake time:
-- A frosted-glass notification banner slides into your chosen corner of the browser and **follows you across tabs** until you dismiss or act on it (or auto-hides if you choose `Auto-hide after timer`).
+- A frosted-glass alert appears in your chosen corner of the browser and **stays visible across tabs** until you dismiss or act on it (or auto-hides if you choose `Auto-hide after timer`).
 - A live timer (`now` → `2m ago` → `1h ago`) shows how long ago it woke up.
 - Click **Open Tab** to jump straight to the reopened tab, **Snooze +30m** to push it back half an hour, or **`×`** to dismiss it across all open tabs.
 
@@ -39,5 +39,5 @@ Inside **Settings**:
 - **Appearance & Formats:** Language (`English` / `العربية`), Theme (`System`, `Dark`, `Light`), 5 Accent Colors, Date format (`DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, `31 Dec 2026`), and Clock format (`12h` / `24h`).
 - **Customize Quick Presets:** Rename, change minutes/hours, or hide any of the 7 preset tiles.
 - **Schedule & Card Behavior:** Pick your weekend start (`Saturday` or `Friday`), workweek start (`Monday` or `Sunday`), what clicking a card title does, and toolbar badge behavior.
-- **Wake Popup & Notifications:** Choose corner position (`Top Right`, `Top Left`, `Bottom Right`, `Bottom Left`), persistent vs. auto-hide duration, note visibility, Windows/OS fallback alerts, and click **Preview Side Popup** to test live on any webpage.
+- **Wake Popup & Notifications:** Choose corner position (`Top Right`, `Top Left`, `Bottom Right`, `Bottom Left`), persistent vs. auto-hide duration, note visibility, Windows/OS fallback alerts, and click **Preview Wake Alert** to test live on any webpage.
 - **Backup & Reset:** Export/Import all snoozed tabs & settings as a single local `.json` file, or reset defaults anytime.

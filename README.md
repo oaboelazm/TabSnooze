@@ -4,7 +4,7 @@
 
 # TabSnooze
 
-**Snooze browser tabs like emails — close them with peace of mind, free up RAM, and let them slide back in right when you actually need them.**
+**Snooze browser tabs like Alerts — free up gigabytes of RAM, eliminate visual distraction, and organize your time with precision.**
 
 [![Manifest V3](https://img.shields.io/badge/Manifest-V3-6366f1?style=flat-square)](manifest.json)
 [![100% Local](https://img.shields.io/badge/Privacy-100%25_Local-10b981?style=flat-square)](PRIVACY.md)
@@ -20,11 +20,11 @@
 ## Why TabSnooze?
 
 Every knowledge worker hits the same browser trap:
-- Keep **45+ tabs open** until favicons turn into tiny mystery icons and eat gigabytes of RAM.
-- Stash links into **bookmarks** or tab lists that instantly become a graveyard you never reopen.
-- Install existing tab snoozers only to hit **paywalls** for custom dates, recurring schedules, or creepy telemetry.
+- Keep **45+ tabs open** until favicons turn into tiny mystery icons, eat gigabytes of RAM, and fracture your attention.
+- Stash links into **bookmarks** or static tab lists that instantly become a graveyard with no sense of time.
+- Install existing tab snoozers only to hit **paywalls** for custom dates, recurring schedules, or telemetry.
 
-**TabSnooze** fixes this cleanly in Manifest V3: **100% free, 100% local, zero accounts, and zero tracking.**
+**TabSnooze** fixes this cleanly in Manifest V3: **save RAM, cut distraction, and organize your day — 100% free, 100% local, zero accounts, and zero tracking.**
 
 ---
 
@@ -43,12 +43,12 @@ Every knowledge worker hits the same browser trap:
   </tr>
   <tr>
     <td align="center"><strong>Light Mode &amp; Emerald Accent</strong></td>
-    <td align="center"><strong>macOS-Style Cross-Tab Banners</strong></td>
+    <td align="center"><strong>Cross-Tab Wake Alerts</strong></td>
     <td align="center"><strong>Full Arabic RTL Side Panel</strong></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/popup-light-emerald.png" alt="Light Mode Emerald" width="270" /></td>
-    <td><img src="docs/screenshots/macos-wake-banners.png" alt="macOS Wake Banners" width="270" /></td>
+    <td><img src="docs/screenshots/cross-tab-alerts.png" alt="Cross-Tab Wake Alerts" width="270" /></td>
     <td><img src="docs/screenshots/sidepanel-arabic-rtl.png" alt="Arabic RTL Side Panel" width="270" /></td>
   </tr>
 </table>
@@ -71,8 +71,8 @@ Everything lives right inside the compact toolbar popup (`Alt+S`) so you never n
 - **Open & Clear (`فتح وإزالة`):** Opens the tab and clears it from Upcoming into History.
 - **Delete (`حذف`):** Removes the item without opening.
 
-### 4. macOS-Style Cross-Tab Wake Banners
-When a snoozed tab's wake-up time arrives, frosted-glass banners slide smoothly into your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—matching your **Dark / Light / System** theme and **Accent Color**:
+### 4. Persistent Cross-Tab Wake Alerts
+When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear in your chosen screen corner (`Top Right`, `Top Left`, `Bottom Right`, or `Bottom Left`)—matching your **Dark / Light / System** theme and **Accent Color**:
 - **Follows You Across Tabs:** Stays visible even when you switch tabs or open new pages until you dismiss or act on it (configurable to auto-hide after custom seconds).
 - **Live Age Counter:** Updates cleanly from `now` → `2m ago` → `1h ago`.
 - **One-Click Actions:** `Open Tab`, `Snooze +30m`, or `×` Dismiss (syncing across all open tabs instantly).
