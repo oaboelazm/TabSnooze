@@ -8,6 +8,7 @@ import { createTranslator } from '../shared/i18n.js';
 import {
   getAllState,
   makeId,
+  saveActiveToasts,
   saveHistory,
   saveLastAction,
   saveSettings,
@@ -57,22 +58,42 @@ function isInjectableWebTab(tab) {
 }
 
 /**
- * Self-contained macOS-style glassmorphic banner stack injected via chrome.scripting.executeScript.
- * Must remain isolated and dependency-free.
+ * Self-contained macOS-style notification stack synchronized across all browser tabs.
+ * Executed inside chrome.scripting.executeScript — must remain completely standalone.
  */
-function renderInPageWakeToast(payload) {
+function syncInPageToastStack(toasts, config) {
   const STACK_ID = 'tabsnooze-wake-stack';
-  let stackHost = document.getElementById(STACK_ID);
-  const pos = payload.position || (payload.isRtl ? 'top-left' : 'top-right');
+  const existingHost = document.getElementById(STACK_ID);
+
+  if (!Array.isArray(toasts) || toasts.length === 0) {
+    if (existingHost) {
+      if (existingHost._tsAgeTimer) clearInterval(existingHost._tsAgeTimer);
+      existingHost.remove();
+    }
+    return;
+  }
+
+  const pos = config.position || (config.isRtl ? 'top-left' : 'top-right');
   const isLeft = pos.endsWith('left');
   const isBottom = pos.startsWith('bottom');
-  const accent1 = payload.accentPrimary || '#6366f1';
-  const accent2 = payload.accentSecondary || '#8b5cf6';
-  const durationMs = Math.max(3000, Number(payload.durationMs) || 10_000);
+  const accent1 = config.accentPrimary || '#6366f1';
+  const accent2 = config.accentSecondary || '#8b5cf6';
+  const durationMs = Math.max(3000, Number(config.durationMs) || 10_000);
   const isLight =
-    payload.themeSetting === 'light' ||
-    (payload.themeSetting === 'system' &&
+    config.themeSetting === 'light' ||
+    (config.themeSetting === 'system' &&
       window.matchMedia('(prefers-color-scheme: light)').matches);
+
+  const formatAge = (wokenAt) => {
+    const diffSec = Math.max(0, Math.floor((Date.now() - wokenAt) / 1000));
+    if (diffSec < 45) return config.isRtl ? 'الآن' : 'now';
+    const mins = Math.floor(diffSec / 60);
+    if (mins < 60) return config.isRtl ? `منذ ${mins} د` : `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return config.isRtl ? `منذ ${hrs} س` : `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return config.isRtl ? `منذ ${days} ي` : `${days}d ago`;
+  };
 
   const buildStackCss = () => `
     :host { all: initial; }
@@ -84,14 +105,14 @@ function renderInPageWakeToast(payload) {
       max-width: calc(100vw - 24px);
       max-height: calc(100vh - 24px);
       overflow-y: auto;
-      padding: 8px 14px 22px 14px;
+      padding: 8px 14px 18px 14px;
     }
     .ts-banner {
       pointer-events: auto;
       position: relative;
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', 'Tajawal', system-ui, sans-serif;
-      direction: ${payload.isRtl ? 'rtl' : 'ltr'};
-      background: ${isLight ? 'rgba(255, 255, 255, 0.92)' : 'rgba(18, 21, 32, 0.90)'};
+      direction: ${config.isRtl ? 'rtl' : 'ltr'};
+      background: ${isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(18, 21, 32, 0.92)'};
       color: ${isLight ? '#0f172a' : '#f3f5f9'};
       border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.11)' : 'rgba(255, 255, 255, 0.12)'};
       border-radius: 16px;
@@ -191,7 +212,7 @@ function renderInPageWakeToast(payload) {
       border-radius: 8px;
       background: ${isLight ? '#f1f3f9' : '#0e111a'};
       border: 1px solid ${isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)'};
-      border-${payload.isRtl ? 'right' : 'left'}: 3px solid ${accent1};
+      border-${config.isRtl ? 'right' : 'left'}: 3px solid ${accent1};
       color: ${isLight ? '#334155' : '#cbd5e1'};
       word-break: break-word;
     }
@@ -211,7 +232,7 @@ function renderInPageWakeToast(payload) {
       padding: 5px 10px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.12s ease, transform 0.1s ease;
+      transition: background 0.12s ease;
     }
     .ts-btn:hover {
       background: ${isLight ? '#e2e8f0' : '#1e2334'};
@@ -232,11 +253,12 @@ function renderInPageWakeToast(payload) {
       height: 2px;
       width: 100%;
       background: linear-gradient(90deg, ${accent1}, #10b981);
-      transform-origin: ${payload.isRtl ? 'right' : 'left'};
+      transform-origin: ${config.isRtl ? 'right' : 'left'};
       transition: transform ${durationMs}ms linear;
     }
   `;
 
+  let stackHost = existingHost;
   if (!stackHost) {
     stackHost = document.createElement('div');
     stackHost.id = STACK_ID;
@@ -245,158 +267,296 @@ function renderInPageWakeToast(payload) {
     const list = document.createElement('div');
     list.className = 'ts-stack';
     root.append(style, list);
-    (document.body || document.documentElement).appendChild(stackHost);
+    document.documentElement.appendChild(stackHost);
   }
 
-  stackHost.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;${isBottom ? 'bottom:8px;top:auto;' : 'top:8px;bottom:auto;'}${isLeft ? 'left:4px;right:auto;' : 'right:4px;left:auto;'}`;
-  const existingStyle = stackHost.shadowRoot.querySelector('style');
-  if (existingStyle) existingStyle.textContent = buildStackCss();
+  stackHost.style.cssText = `position:fixed;z-index:2147483647;pointer-events:none;margin:0;padding:0;${isBottom ? 'bottom:8px;top:auto;' : 'top:8px;bottom:auto;'}${isLeft ? 'left:4px;right:auto;' : 'right:4px;left:auto;'}`;
+  const styleEl = stackHost.shadowRoot.querySelector('style');
+  if (styleEl) styleEl.textContent = buildStackCss();
 
   const stackList = stackHost.shadowRoot.querySelector('.ts-stack');
   if (!stackList) return;
 
-  const existing = stackList.querySelector(`[data-hist-id="${payload.historyId}"]`);
-  if (existing) existing.remove();
-
-  const banner = document.createElement('div');
-  banner.className = 'ts-banner';
-  banner.dataset.histId = payload.historyId;
-
-  const iconWrap = document.createElement('div');
-  iconWrap.className = 'ts-app-icon';
-  iconWrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="tsbg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="${accent1}"/><stop offset="100%" stop-color="${accent2}"/></linearGradient><linearGradient id="tsmoon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#E0E7FF"/></linearGradient></defs><rect x="0" y="0" width="512" height="512" rx="124" fill="url(#tsbg)"/><path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#tsmoon)"/><path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="#FBBF24"/></svg>`;
-
-  const content = document.createElement('div');
-  content.className = 'ts-content';
-
-  const top = document.createElement('div');
-  top.className = 'ts-top';
-
-  const appMeta = document.createElement('div');
-  appMeta.className = 'ts-app-meta';
-  appMeta.innerHTML = `<span class="ts-app-name">TabSnooze</span><span>·</span><span>${payload.headerText}</span>`;
-
-  const closeBtn = document.createElement('button');
-  closeBtn.className = 'ts-close';
-  closeBtn.textContent = '×';
-  closeBtn.title = payload.dismissLabel;
-
-  top.append(appMeta, closeBtn);
-  content.appendChild(top);
-
-  const titleEl = document.createElement('div');
-  titleEl.className = 'ts-title';
-  titleEl.textContent = payload.title;
-  content.appendChild(titleEl);
-
-  if (payload.domain) {
-    const domEl = document.createElement('div');
-    domEl.className = 'ts-domain';
-    domEl.textContent = payload.domain;
-    content.appendChild(domEl);
+  const incomingIds = new Set(toasts.map((t) => t.id));
+  for (const node of [...stackList.querySelectorAll('.ts-banner')]) {
+    if (!incomingIds.has(node.dataset.toastId)) {
+      node.remove();
+    }
   }
 
-  if (payload.note) {
-    const noteEl = document.createElement('div');
-    noteEl.className = 'ts-note';
-    noteEl.textContent = `📝 ${payload.note}`;
-    content.appendChild(noteEl);
-  }
-
-  const actions = document.createElement('div');
-  actions.className = 'ts-actions';
-
-  const dismissBanner = () => {
-    banner.classList.remove('ts-in');
-    banner.classList.add('ts-out');
-    setTimeout(() => {
-      banner.remove();
-      if (stackList.children.length === 0) {
-        stackHost.remove();
+  const ordered = isBottom ? [...toasts] : [...toasts].reverse();
+  for (const item of ordered) {
+    const existingBanner = stackList.querySelector(`[data-toast-id="${item.id}"]`);
+    if (existingBanner) {
+      const ageEl = existingBanner.querySelector('.ts-age');
+      if (ageEl) ageEl.textContent = formatAge(item.wokenAt);
+      const iconGrad = existingBanner.querySelector('#tsbg');
+      if (iconGrad) {
+        const stops = iconGrad.querySelectorAll('stop');
+        if (stops[1]) stops[1].setAttribute('stop-color', accent1);
+        if (stops[2]) stops[2].setAttribute('stop-color', accent2);
       }
-    }, 220);
-  };
+      continue;
+    }
 
-  if (payload.showOpenButton) {
-    const openBtn = document.createElement('button');
-    openBtn.className = 'ts-btn primary';
-    openBtn.textContent = payload.openLabel;
-    openBtn.addEventListener('click', () => {
-      if (!payload.isPreviewTest) {
+    const banner = document.createElement('div');
+    banner.className = 'ts-banner';
+    banner.dataset.toastId = item.id;
+    banner.dataset.wokenAt = String(item.wokenAt);
+
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'ts-app-icon';
+    iconWrap.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 512 512" fill="none"><defs><linearGradient id="tsbg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#1E1B4B"/><stop offset="50%" stop-color="${accent1}"/><stop offset="100%" stop-color="${accent2}"/></linearGradient><linearGradient id="tsmoon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#E0E7FF"/></linearGradient></defs><rect x="0" y="0" width="512" height="512" rx="124" fill="url(#tsbg)"/><path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#tsmoon)"/><path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="#FBBF24"/></svg>`;
+
+    const content = document.createElement('div');
+    content.className = 'ts-content';
+
+    const top = document.createElement('div');
+    top.className = 'ts-top';
+
+    const appMeta = document.createElement('div');
+    appMeta.className = 'ts-app-meta';
+    const appName = document.createElement('span');
+    appName.className = 'ts-app-name';
+    appName.textContent = 'TabSnooze';
+    const sep = document.createElement('span');
+    sep.textContent = '·';
+    const ageSpan = document.createElement('span');
+    ageSpan.className = 'ts-age';
+    ageSpan.textContent = formatAge(item.wokenAt);
+    appMeta.append(appName, sep, ageSpan);
+
+    if (item.bundleCount > 1) {
+      const bSpan = document.createElement('span');
+      bSpan.textContent = config.isRtl ? `(${item.bundleCount} تابات)` : `(${item.bundleCount} tabs)`;
+      appMeta.appendChild(bSpan);
+    }
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'ts-close';
+    closeBtn.textContent = '×';
+    closeBtn.title = config.dismissLabel;
+
+    top.append(appMeta, closeBtn);
+    content.appendChild(top);
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'ts-title';
+    titleEl.textContent = item.title;
+    content.appendChild(titleEl);
+
+    if (item.domain) {
+      const domEl = document.createElement('div');
+      domEl.className = 'ts-domain';
+      domEl.textContent = item.domain;
+      content.appendChild(domEl);
+    }
+
+    if (config.showNote && item.note) {
+      const noteEl = document.createElement('div');
+      noteEl.className = 'ts-note';
+      noteEl.textContent = `📝 ${item.note}`;
+      content.appendChild(noteEl);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'ts-actions';
+
+    const dismissLocally = () => {
+      banner.classList.remove('ts-in');
+      banner.classList.add('ts-out');
+      setTimeout(() => {
+        banner.remove();
+        if (stackList.children.length === 0) {
+          if (stackHost._tsAgeTimer) clearInterval(stackHost._tsAgeTimer);
+          stackHost.remove();
+        }
+      }, 220);
+    };
+
+    if (item.showOpenButton) {
+      const openBtn = document.createElement('button');
+      openBtn.className = 'ts-btn primary';
+      openBtn.textContent = config.openLabel;
+      openBtn.addEventListener('click', () => {
         chrome.runtime.sendMessage({
           type: 'TOAST_OPEN_WOKEN',
-          tabId: payload.targetTabId,
-          windowId: payload.targetWindowId,
-          historyId: payload.historyId,
+          toastId: item.id,
+          tabId: item.targetTabId,
+          windowId: item.targetWindowId,
+          historyId: item.historyId,
+          isPreviewTest: item.isPreviewTest,
         });
-      }
-      dismissBanner();
-    });
-    actions.appendChild(openBtn);
-  }
+        dismissLocally();
+      });
+      actions.appendChild(openBtn);
+    }
 
-  const snooze30Btn = document.createElement('button');
-  snooze30Btn.className = 'ts-btn';
-  snooze30Btn.textContent = payload.snooze30Label;
-  snooze30Btn.addEventListener('click', () => {
-    if (!payload.isPreviewTest) {
+    const snooze30Btn = document.createElement('button');
+    snooze30Btn.className = 'ts-btn';
+    snooze30Btn.textContent = config.snooze30Label;
+    snooze30Btn.addEventListener('click', () => {
       chrome.runtime.sendMessage({
         type: 'TOAST_RESNOOZE',
-        historyId: payload.historyId,
-        closeTabIds: payload.openedTabIds,
+        toastId: item.id,
+        historyId: item.historyId,
+        closeTabIds: item.openedTabIds,
         minutes: 30,
+        isPreviewTest: item.isPreviewTest,
+      });
+      dismissLocally();
+    });
+    actions.appendChild(snooze30Btn);
+
+    content.appendChild(actions);
+    banner.append(iconWrap, content);
+
+    let expireTimer = null;
+    if (item.expiresAt) {
+      const remaining = Math.max(500, item.expiresAt - Date.now());
+      const progress = document.createElement('div');
+      progress.className = 'ts-progress';
+      progress.style.transition = `transform ${remaining}ms linear`;
+      banner.appendChild(progress);
+      requestAnimationFrame(() => {
+        progress.style.transform = 'scaleX(0)';
+      });
+      expireTimer = setTimeout(() => {
+        chrome.runtime.sendMessage({ type: 'TOAST_DISMISS', toastId: item.id });
+        dismissLocally();
+      }, remaining);
+      banner.addEventListener('mouseenter', () => {
+        clearTimeout(expireTimer);
+        progress.style.transition = 'none';
+      });
+      banner.addEventListener('mouseleave', () => {
+        expireTimer = setTimeout(() => {
+          chrome.runtime.sendMessage({ type: 'TOAST_DISMISS', toastId: item.id });
+          dismissLocally();
+        }, 4_000);
       });
     }
-    dismissBanner();
-  });
-  actions.appendChild(snooze30Btn);
 
-  content.appendChild(actions);
-  banner.append(iconWrap, content);
+    closeBtn.addEventListener('click', () => {
+      if (expireTimer) clearTimeout(expireTimer);
+      chrome.runtime.sendMessage({ type: 'TOAST_DISMISS', toastId: item.id });
+      dismissLocally();
+    });
 
-  let timer = null;
-  if (payload.autoHide) {
-    const progress = document.createElement('div');
-    progress.className = 'ts-progress';
-    banner.appendChild(progress);
-    requestAnimationFrame(() => {
-      progress.style.transform = 'scaleX(0)';
-    });
-    timer = setTimeout(dismissBanner, durationMs);
-    banner.addEventListener('mouseenter', () => {
-      clearTimeout(timer);
-      progress.style.transition = 'none';
-    });
-    banner.addEventListener('mouseleave', () => {
-      timer = setTimeout(dismissBanner, 4_000);
-    });
+    stackList.appendChild(banner);
+    if (config.animate) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => banner.classList.add('ts-in'));
+      });
+    } else {
+      banner.style.transition = 'none';
+      banner.classList.add('ts-in');
+      requestAnimationFrame(() => {
+        banner.style.transition = '';
+      });
+    }
   }
 
-  closeBtn.addEventListener('click', () => {
-    if (timer) clearTimeout(timer);
-    dismissBanner();
-  });
-
-  if (isBottom) stackList.appendChild(banner);
-  else stackList.prepend(banner);
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      banner.classList.add('ts-in');
-    });
-  });
+  if (stackHost._tsAgeTimer) clearInterval(stackHost._tsAgeTimer);
+  stackHost._tsAgeTimer = setInterval(() => {
+    for (const banner of stackList.querySelectorAll('.ts-banner')) {
+      const wokenAt = Number(banner.dataset.wokenAt);
+      const ageEl = banner.querySelector('.ts-age');
+      if (ageEl && Number.isFinite(wokenAt)) {
+        ageEl.textContent = formatAge(wokenAt);
+      }
+    }
+  }, 10_000);
 }
 
-async function injectWakeToastOnTab(tabId, payload) {
+function buildToastConfig(settings) {
+  const isAr = settings.lang === 'ar';
+  const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
+  return {
+    isRtl: isAr,
+    themeSetting: settings.theme || 'system',
+    position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
+    durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
+    accentPrimary: palette.primary,
+    accentSecondary: palette.secondary,
+    showNote: settings.showNoteInToast !== false,
+    openLabel: isAr ? 'فتح التاب' : 'Open Tab',
+    snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
+    dismissLabel: isAr ? 'إغلاق' : 'Dismiss',
+  };
+}
+
+async function pruneExpiredToasts(stateArg) {
+  const state = stateArg || (await getAllState());
+  const now = Date.now();
+  const valid = (state.activeToasts || []).filter(
+    (t) => !t.expiresAt || t.expiresAt > now
+  );
+  if (valid.length !== (state.activeToasts || []).length) {
+    state.activeToasts = valid;
+    await saveActiveToasts(valid);
+  }
+  return state;
+}
+
+async function syncToastsToTab(tabId, stateArg, { animate = false } = {}) {
+  const state = await pruneExpiredToasts(stateArg);
+  const toastMode = state.settings.wakeToastMode || (state.settings.wakeToast === false ? 'off' : 'persistent');
+  const payloadToasts = toastMode === 'off' ? [] : state.activeToasts;
+  const config = { ...buildToastConfig(state.settings), animate };
+
+  const perTabToasts = payloadToasts.map((item) => ({
+    ...item,
+    showOpenButton: item.isPreviewTest || item.notifyOnly || item.targetTabId !== tabId,
+  }));
+
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      func: renderInPageWakeToast,
-      args: [payload],
+      func: syncInPageToastStack,
+      args: [perTabToasts, config],
     });
     return true;
   } catch {
     return false;
+  }
+}
+
+async function syncToastsOnActiveTab({ animate = false } = {}) {
+  const state = await pruneExpiredToasts();
+  try {
+    const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (isInjectableWebTab(activeTab)) {
+      return await syncToastsToTab(activeTab.id, state, { animate });
+    }
+  } catch {
+    // Ignore
+  }
+  return false;
+}
+
+async function clearToastsAcrossAllTabs(stateArg) {
+  const state = stateArg || (await getAllState());
+  const config = { ...buildToastConfig(state.settings), animate: false };
+  try {
+    const tabs = await chrome.tabs.query({});
+    for (const tab of tabs) {
+      if (isInjectableWebTab(tab)) {
+        const list = (state.activeToasts || []).map((item) => ({
+          ...item,
+          showOpenButton: item.isPreviewTest || item.notifyOnly || item.targetTabId !== tab.id,
+        }));
+        chrome.scripting
+          .executeScript({
+            target: { tabId: tab.id },
+            func: syncInPageToastStack,
+            args: [list, config],
+          })
+          .catch(() => {});
+      }
+    }
+  } catch {
+    // Ignore
   }
 }
 
@@ -549,8 +709,8 @@ async function openItemsInBrowser(targets, { skipIfAlreadyOpen = true, focus = f
   return openedTabs;
 }
 
-async function emitWakeNotificationAndToast(item, historyId, openedTabs, settings, notifyOnly = false) {
-  const isAr = settings.lang === 'ar';
+async function emitWakeNotificationAndToast(item, historyId, openedTabs, state, notifyOnly = false) {
+  const settings = state.settings;
   const t = createTranslator(settings.lang);
   const firstTab = openedTabs?.[0];
   const isBundle = item.kind === 'bundle';
@@ -574,54 +734,35 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, setting
   let injectedOnActive = false;
 
   if (toastMode !== 'off') {
-    const themeSetting = settings.theme || 'system';
+    const durationMs = Math.max(3, Number(settings.toastDurationSec) || 10) * 1000;
     const domainLabel = isBundle
       ? t('tabsCount', count)
       : getDomainLabel(item.url || item.tabs?.[0]?.url);
 
-    const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
-    const baseToastPayload = {
-      isRtl: isAr,
-      themeSetting,
-      autoHide: toastMode === 'autohide',
-      durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
-      position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
-      accentPrimary: palette.primary,
-      accentSecondary: palette.secondary,
-      headerText: isBundle
-        ? isAr ? `${count} تابات الآن` : `${count} tabs now`
-        : isAr ? 'الآن' : 'now',
+    const toastItem = {
+      id: makeId('toast'),
+      historyId,
+      wokenAt: Date.now(),
+      expiresAt: toastMode === 'autohide' ? Date.now() + durationMs : null,
       title: item.title || domainLabel,
       domain: domainLabel,
-      note: settings.showNoteInToast === false ? '' : item.note || '',
-      historyId,
+      note: item.note || '',
+      bundleCount: count,
+      notifyOnly,
+      isPreviewTest: false,
       targetTabId: firstTab?.id ?? null,
       targetWindowId: firstTab?.windowId ?? null,
       openedTabIds: openedTabs.map((tab) => tab.id).filter(Number.isInteger),
-      openLabel: isAr ? 'فتح التاب' : 'Open Tab',
-      snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
-      dismissLabel: isAr ? 'إغلاق' : 'Dismiss',
     };
 
-    try {
-      const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-      if (isInjectableWebTab(activeTab)) {
-        injectedOnActive = await injectWakeToastOnTab(activeTab.id, {
-          ...baseToastPayload,
-          showOpenButton: notifyOnly || activeTab.id !== firstTab?.id,
-        });
-      }
+    state.activeToasts = [toastItem, ...(state.activeToasts || [])].slice(0, 10);
+    await saveActiveToasts(state.activeToasts);
 
-      if (!notifyOnly && isInjectableWebTab(firstTab) && firstTab.id !== activeTab?.id) {
-        setTimeout(() => {
-          injectWakeToastOnTab(firstTab.id, {
-            ...baseToastPayload,
-            showOpenButton: false,
-          });
-        }, 700);
-      }
-    } catch {
-      // Ignore active tab lookup error
+    injectedOnActive = await syncToastsOnActiveTab({ animate: true });
+    if (!notifyOnly && isInjectableWebTab(firstTab)) {
+      setTimeout(() => {
+        syncToastsToTab(firstTab.id, null, { animate: false });
+      }, 700);
     }
   }
 
@@ -678,13 +819,7 @@ async function wakeSingleSnooze(item, state, { manual = false, nowMs = Date.now(
   state.stats.totalWoken = (state.stats.totalWoken || 0) + targets.length;
 
   if (!manual) {
-    await emitWakeNotificationAndToast(
-      item,
-      historyEntry.id,
-      openedTabs,
-      state.settings,
-      notifyOnly
-    );
+    await emitWakeNotificationAndToast(item, historyEntry.id, openedTabs, state, notifyOnly);
   }
 
   if (item.repeat && item.repeat !== 'none') {
@@ -877,13 +1012,36 @@ async function setupContextMenus() {
 
     chrome.contextMenus.create({
       id: 'ts_open_dashboard',
-      title: t('openDashboard'),
+      title: t('openSidePanel'),
       contexts: ['action', 'page'],
     });
   } catch {
     // Ignore context menu setup errors
   }
 }
+
+// Keep active macOS-style banners visible across tab switches, page loads, and window focus
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    if (isInjectableWebTab(tab)) {
+      await syncToastsToTab(tabId, null, { animate: false });
+    }
+  } catch {
+    // Ignore
+  }
+});
+
+chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
+  if (changeInfo.status === 'complete' && tab.active && isInjectableWebTab(tab)) {
+    await syncToastsToTab(tabId, null, { animate: false });
+  }
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  if (windowId === chrome.windows.WINDOW_ID_NONE) return;
+  await syncToastsOnActiveTab({ animate: false });
+});
 
 chrome.runtime.onInstalled.addListener(async () => {
   const state = await getAllState();
@@ -914,7 +1072,7 @@ chrome.commands.onCommand.addListener(async (command) => {
         await chrome.sidePanel.open({ windowId: activeTab.windowId });
         return;
       } catch {
-        // Fallback to opening in new tab
+        // Fallback below
       }
     }
     await chrome.tabs.create({ url: chrome.runtime.getURL('src/sidepanel/sidepanel.html') });
@@ -1056,7 +1214,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
             skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
             focus: true,
           });
-          // Deliberately keep item in state.snoozes with original wakeAt untouched
           return { ok: true };
         });
 
@@ -1077,8 +1234,28 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           return { ok: true };
         });
 
+      case 'TOAST_DISMISS':
+        return enqueueWork(async () => {
+          const state = await getAllState();
+          state.activeToasts = (state.activeToasts || []).filter(
+            (t) => t.id !== message.toastId
+          );
+          await saveActiveToasts(state.activeToasts);
+          await clearToastsAcrossAllTabs(state);
+          return { ok: true };
+        });
+
       case 'TOAST_OPEN_WOKEN':
         return enqueueWork(async () => {
+          const state = await getAllState();
+          state.activeToasts = (state.activeToasts || []).filter(
+            (t) => t.id !== message.toastId
+          );
+          await saveActiveToasts(state.activeToasts);
+          await clearToastsAcrossAllTabs(state);
+
+          if (message.isPreviewTest) return { ok: true };
+
           if (Number.isInteger(message.tabId)) {
             try {
               await chrome.tabs.update(message.tabId, { active: true });
@@ -1090,7 +1267,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               // Fallback to opening from history entry
             }
           }
-          const state = await getAllState();
           const entry = state.history.find((h) => h.id === message.historyId);
           if (!entry) return { ok: false };
           const targets =
@@ -1109,6 +1285,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         });
 
       case 'TOAST_RESNOOZE': {
+        await enqueueWork(async () => {
+          const state = await getAllState();
+          state.activeToasts = (state.activeToasts || []).filter(
+            (t) => t.id !== message.toastId
+          );
+          await saveActiveToasts(state.activeToasts);
+          await clearToastsAcrossAllTabs(state);
+        });
+
+        if (message.isPreviewTest) return { ok: true };
+
         const { history } = await getAllState();
         const entry = history.find((h) => h.id === message.historyId);
         if (!entry) return { ok: false };
@@ -1217,6 +1404,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           const state = await getAllState();
           await syncAlarmsAndBadge(state);
           await setupContextMenus();
+          await clearToastsAcrossAllTabs(state);
           return { ok: true, settings: next };
         });
 
@@ -1252,43 +1440,43 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         await chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
         return { ok: true };
 
-      case 'TEST_WAKE_TOAST': {
-        const { settings } = await getAllState();
-        const isAr = settings.lang === 'ar';
-        const themeSetting = settings.theme || 'system';
-        const toastMode = settings.wakeToastMode || 'persistent';
-        const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
-        if (!isInjectableWebTab(activeTab)) {
-          return { ok: false, reason: 'NOT_WEB_TAB' };
-        }
-        const palette = ACCENT_PALETTES[settings.accentColor] || ACCENT_PALETTES.indigo;
-        const ok = await injectWakeToastOnTab(activeTab.id, {
-          isRtl: isAr,
-          themeSetting,
-          autoHide: toastMode === 'autohide',
-          durationMs: Math.max(3, Number(settings.toastDurationSec) || 10) * 1000,
-          position: settings.toastPosition || (isAr ? 'top-left' : 'top-right'),
-          accentPrimary: palette.primary,
-          accentSecondary: palette.secondary,
-          isPreviewTest: true,
-          showOpenButton: true,
-          headerText: isAr ? 'الآن' : 'now',
-          title: isAr
-            ? 'مراجعة عرض العميل — TabSnooze'
-            : 'Review Client Proposal — Sample Wake Alert',
-          domain: getDomainLabel(activeTab.url),
-          note: settings.showNoteInToast === false
-            ? ''
-            : isAr
-              ? 'ده شكل التنبيه الجانبي جوه كروم — هيفضل ظاهر لحد ما تقفله أو تختار إجراء'
-              : 'This macOS-style banner stays until dismissed or auto-hides based on your settings.',
-          historyId: `preview_${Date.now()}`,
-          openLabel: isAr ? 'فتح التاب' : 'Open Tab',
-          snooze30Label: isAr ? 'تأجيل +30د' : 'Snooze +30m',
-          dismissLabel: isAr ? 'إغلاق' : 'Dismiss',
+      case 'TEST_WAKE_TOAST':
+        return enqueueWork(async () => {
+          const state = await getAllState();
+          const isAr = state.settings.lang === 'ar';
+          const toastMode = state.settings.wakeToastMode || 'persistent';
+          const durationMs = Math.max(3, Number(state.settings.toastDurationSec) || 10) * 1000;
+          const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+          if (!isInjectableWebTab(activeTab)) {
+            return { ok: false, reason: 'NOT_WEB_TAB' };
+          }
+          const previewToast = {
+            id: makeId('toast'),
+            historyId: `preview_${Date.now()}`,
+            wokenAt: Date.now(),
+            expiresAt: toastMode === 'autohide' ? Date.now() + durationMs : null,
+            title: isAr
+              ? 'مراجعة عرض العميل — TabSnooze'
+              : 'Review Client Proposal — Sample Wake Alert',
+            domain: getDomainLabel(activeTab.url),
+            note: isAr
+              ? 'التنبيه ده هيفضل ظاهر معاك لو غيرت التابات، والوقت هيتحدّث تلقائياً.'
+              : 'This banner stays visible across tabs until dismissed, with a live timer.',
+            bundleCount: 1,
+            notifyOnly: false,
+            isPreviewTest: true,
+            targetTabId: activeTab.id,
+            targetWindowId: activeTab.windowId,
+            openedTabIds: [],
+          };
+          state.activeToasts = [
+            previewToast,
+            ...(state.activeToasts || []).filter((t) => !t.isPreviewTest),
+          ].slice(0, 10);
+          await saveActiveToasts(state.activeToasts);
+          const ok = await syncToastsToTab(activeTab.id, state, { animate: true });
+          return { ok };
         });
-        return { ok };
-      }
 
       case 'PROCESS_DUE_NOW':
         return processDueSnoozes({ fromStartup: false });

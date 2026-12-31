@@ -4,6 +4,7 @@ export const STORAGE_KEYS = {
   SETTINGS: 'settings',
   STATS: 'stats',
   LAST_ACTION: 'lastAction',
+  ACTIVE_TOASTS: 'activeToasts',
 };
 
 export const ALARM_NAMES = {

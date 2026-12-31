@@ -19,6 +19,7 @@ export async function getAllState() {
     STORAGE_KEYS.SETTINGS,
     STORAGE_KEYS.STATS,
     STORAGE_KEYS.LAST_ACTION,
+    STORAGE_KEYS.ACTIVE_TOASTS,
   ]);
   return {
     snoozes: Array.isArray(data[STORAGE_KEYS.SNOOZES]) ? data[STORAGE_KEYS.SNOOZES] : [],
@@ -26,6 +27,9 @@ export async function getAllState() {
     settings: { ...DEFAULT_SETTINGS, ...(data[STORAGE_KEYS.SETTINGS] || {}) },
     stats: { ...DEFAULT_STATS, ...(data[STORAGE_KEYS.STATS] || {}) },
     lastAction: data[STORAGE_KEYS.LAST_ACTION] || null,
+    activeToasts: Array.isArray(data[STORAGE_KEYS.ACTIVE_TOASTS])
+      ? data[STORAGE_KEYS.ACTIVE_TOASTS]
+      : [],
   };
 }
 
@@ -52,4 +56,10 @@ export async function saveStats(stats) {
 
 export async function saveLastAction(action) {
   await chrome.storage.local.set({ [STORAGE_KEYS.LAST_ACTION]: action });
+}
+
+export async function saveActiveToasts(activeToasts) {
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.ACTIVE_TOASTS]: (activeToasts || []).slice(0, 12),
+  });
 }
