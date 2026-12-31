@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabSnooze</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-shell">
+    <!-- Header -->
+    <header class="popup-header">
+      <div class="brand">
+        <img src="../../icons/icon32.png" alt="" class="brand-icon" width="22" height="22" />
+        <div class="brand-text">
+          <span class="brand-name" data-i18n="appName">TabSnooze</span>
+          <span class="brand-sub" id="waitingBadgePill"></span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="langQuickBtn" class="lang-pill" type="button" title="Switch EN / عربي">EN</button>
+        <button id="openDashboardBtn" class="btn-ghost header-dash-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M15 3v18"/></svg>
+          <span data-i18n="openDashboard">Timeline</span>
+        </button>
+        <button id="openSettingsBtn" class="icon-btn" type="button" title="Preferences">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Target Card -->
+    <section class="target-card">
+      <div class="scope-row hidden" id="scopeRow">
+        <button type="button" class="scope-chip active" data-scope="current" id="scopeCurrentBtn"></button>
+        <button type="button" class="scope-chip hidden" data-scope="selected" id="scopeSelectedBtn"></button>
+        <button type="button" class="scope-chip" data-scope="window" id="scopeWindowBtn"></button>
+      </div>
+
+      <div id="targetPreview" class="target-preview">
+        <div class="favicon-box" id="targetFavicon">W</div>
+        <div class="target-meta">
+          <div class="target-title" id="targetTitle">Loading tab...</div>
+          <div class="target-domain" id="targetDomain"></div>
+        </div>
+      </div>
+
+      <div id="unsnoozableBanner" class="unsnoozable-banner hidden">
+        <strong data-i18n="unsnoozableTitle">Internal New Tab</strong>
+        <span data-i18n="unsnoozableDesc">Navigate to any website or PDF to snooze it for later.</span>
+      </div>
+
+      <div id="bundleTitleWrap" class="input-wrap hidden">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <input id="bundleTitleInput" type="text" maxlength="80" data-i18n-placeholder="bundlePlaceholder" placeholder="Workspace bundle name (optional)" />
+      </div>
+
+      <div id="noteInputWrap" class="input-wrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <input id="noteInput" type="text" maxlength="160" data-i18n-placeholder="notePlaceholder" placeholder="Why come back to this? (optional note)" />
+      </div>
+    </section>
+
+    <!-- Presets Grid -->
+    <section id="presetsSection" class="presets-grid"></section>
+
+    <!-- Custom Picker Drawer -->
+    <section id="customDrawer" class="custom-drawer hidden">
+      <div class="custom-row">
+        <label class="field">
+          <span data-i18n="dateTimeLabel">Wake date & time</span>
+          <input id="customDateInput" type="datetime-local" />
+        </label>
+        <label class="field">
+          <span data-i18n="repeatLabel">Repeat</span>
+          <select id="repeatSelect">
+            <option value="none" data-i18n="repeat_none">Once (no repeat)</option>
+            <option value="daily" data-i18n="repeat_daily">Every day</option>
+            <option value="weekdays" data-i18n="repeat_weekdays">Every workday</option>
+            <option value="weekly" data-i18n="repeat_weekly">Every week</option>
+          </select>
+        </label>
+      </div>
+      <div class="custom-actions">
+        <span id="customError" class="error-text hidden"></span>
+        <button id="customCancelBtn" type="button" class="btn-ghost" data-i18n="cancel">Cancel</button>
+        <button id="customConfirmBtn" type="button" class="btn-primary" data-i18n="snoozeBtn">Snooze</button>
+      </div>
+    </section>
+
+    <!-- Toast / Undo Banner -->
+    <div id="toastBanner" class="toast-banner hidden">
+      <span id="toastText"></span>
+      <button id="undoBtn" type="button" class="undo-btn hidden" data-i18n="undo">Undo</button>
+    </div>
+
+    <!-- Upcoming Mini Strip -->
+    <section class="upcoming-strip">
+      <div class="strip-head">
+        <span data-i18n="upcomingLabel">Up Next</span>
+        <button id="viewAllLink" type="button" class="link-btn" data-i18n="viewAll">View all</button>
+      </div>
+      <div id="upcomingList" class="upcoming-list"></div>
+    </section>
+
+    <footer class="popup-footer">
+      <span data-i18n="privacyFooter">100% local · Zero cloud · Zero tracking</span>
+      <span class="kbd-hint">Alt+S</span>
+    </footer>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+import { DEFAULT_SETTINGS } from './constants.js';
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+
+function withSettings(settings) {
+  return { ...DEFAULT_SETTINGS, ...(settings || {}) };
+}
+
+function setWallClock(baseDate, hour, minute = 0) {
+  const d = new Date(baseDate.getTime());
+  d.setHours(hour, minute, 0, 0);
+  return d;
+}
+
+export function getWorkdays(weekStartDay) {
+  // weekStartDay = 0 => Sun-Thu [0,1,2,3,4]; 1 => Mon-Fri [1,2,3,4,5]
+  return weekStartDay === 0 ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5];
+}
+
+export function isSnoozableUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  const normalized = url.trim().toLowerCase();
+  if (
+    normalized === 'about:blank' ||
+    normalized.startsWith('chrome://newtab') ||
+    normalized.startsWith('chrome://new-tab-page') ||
+    normalized.startsWith('edge://newtab')
+  ) {
+    return false;
+  }
+  return (
+    normalized.startsWith('http://') ||
+    normalized.startsWith('https://') ||
+    normalized.startsWith('file://') ||
+    normalized.startsWith('chrome://') ||
+    normalized.startsWith('view-source:')
+  );
+}
+
+export function getDomainLabel(url) {
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'file:') return 'local-file';
+    return parsed.hostname.replace(/^www\./i, '') || parsed.protocol.replace(':', '');
+  } catch {
+    return 'web';
+  }
+}
+
+export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings = DEFAULT_SETTINGS) {
+  const settings = withSettings(rawSettings);
+  const now = new Date(nowMs);
+
+  switch (presetId) {
+    case 'quick': {
+      const mins = Math.max(1, Number(settings.quickMinutes) || 30);
+      return nowMs + mins * MINUTE_MS;
+    }
+
+    case 'two_hours': {
+      return nowMs + 2 * HOUR_MS;
+    }
+
+    case 'evening': {
+      const candidate = setWallClock(now, settings.eveningHour, 0);
+      if (candidate.getTime() <= nowMs + 15 * MINUTE_MS) {
+        candidate.setDate(candidate.getDate() + 1);
+      }
+      return candidate.getTime();
+    }
+
+    case 'tomorrow': {
+      const candidate = setWallClock(now, settings.morningHour, 0);
+      // If it is very early (e.g. 1 AM - 7 AM), "This Morning" at morningHour makes more sense
+      // than skipping an entire day; otherwise schedule next calendar morning.
+      if (candidate.getTime() <= nowMs + 45 * MINUTE_MS) {
+        candidate.setDate(candidate.getDate() + 1);
+      }
+      return candidate.getTime();
+    }
+
+    case 'weekend': {
+      const targetDay = Number(settings.weekendStartDay ?? 6);
+      const candidate = setWallClock(now, 10, 0);
+      let delta = (targetDay - now.getDay() + 7) % 7;
+      if (delta === 0 && candidate.getTime() <= nowMs + 15 * MINUTE_MS) {
+        delta = 7;
+      }
+      candidate.setDate(candidate.getDate() + delta);
+      return candidate.getTime();
+    }
+
+    case 'next_week': {
+      const targetDay = Number(settings.weekStartDay ?? 1);
+      const candidate = setWallClock(now, settings.morningHour, 0);
+      let delta = (targetDay - now.getDay() + 7) % 7;
+      if (delta === 0) delta = 7;
+      candidate.setDate(candidate.getDate() + delta);
+      return candidate.getTime();
+    }
+
+    case 'next_month': {
+      const originalDay = now.getDate();
+      const candidate = new Date(now.getFullYear(), now.getMonth() + 1, 1, settings.morningHour, 0, 0, 0);
+      const daysInTargetMonth = new Date(candidate.getFullYear(), candidate.getMonth() + 1, 0).getDate();
+      candidate.setDate(Math.min(originalDay, daysInTargetMonth));
+      return candidate.getTime();
+    }
+
+    default:
+      return nowMs + 30 * MINUTE_MS;
+  }
+}
+
+export function computeNextRecurringWake(item, fromMs = Date.now(), rawSettings = DEFAULT_SETTINGS) {
+  const settings = withSettings(rawSettings);
+  const repeat = item?.repeat || 'none';
+  if (repeat === 'none') return null;
+
+  const baseDate = new Date(fromMs);
+  const prevDate = item?.wakeAt ? new Date(item.wakeAt) : baseDate;
+  const hour = item?.repeatConfig?.hour ?? prevDate.getHours();
+  const minute = item?.repeatConfig?.minute ?? prevDate.getMinutes();
+  const targetDow = item?.repeatConfig?.dayOfWeek ?? prevDate.getDay();
+  const workdays = item?.repeatConfig?.workdays?.length
+    ? item.repeatConfig.workdays
+    : getWorkdays(settings.weekStartDay);
+
+  for (let offset = 0; offset <= 14; offset += 1) {
+    const candidate = new Date(
+      baseDate.getFullYear(),
+      baseDate.getMonth(),
+      baseDate.getDate() + offset,
+      hour,
+      minute,
+      0,
+      0
+    );
+    if (candidate.getTime() <= fromMs + 30_000) continue;
+
+    const dow = candidate.getDay();
+    if (repeat === 'daily') return candidate.getTime();
+    if (repeat === 'weekdays' && workdays.includes(dow)) return candidate.getTime();
+    if (repeat === 'weekly' && dow === targetDow) return candidate.getTime();
+  }
+
+  // Fallback 7 days forward
+  return fromMs + 7 * DAY_MS;
+}
+
+export function getPresetSublabel(presetId, wakeAt, nowMs = Date.now(), lang = 'en') {
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const target = new Date(wakeAt);
+  const now = new Date(nowMs);
+  const hasMinutes = target.getMinutes() !== 0;
+  const timeStr = new Intl.DateTimeFormat(locale, {
+    hour: 'numeric',
+    ...(hasMinutes || presetId === 'quick' || presetId === 'two_hours'
+      ? { minute: '2-digit' }
+      : {}),
+  }).format(target);
+
+  if (presetId === 'quick' || presetId === 'two_hours') {
+    return timeStr;
+  }
+
+  const sameDay = isSameLocalDay(target, now);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const isTomorrow = isSameLocalDay(target, tomorrow);
+
+  if (sameDay) {
+    return `${lang === 'ar' ? 'اليوم' : 'Today'} · ${timeStr}`;
+  }
+  if (isTomorrow) {
+    return `${lang === 'ar' ? 'غداً' : 'Tomorrow'} · ${timeStr}`;
+  }
+
+  const dayStr = new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(target);
+  return `${dayStr} · ${timeStr}`;
+}
+
+export function isSameLocalDay(a, b) {
+  return (
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate()
+  );
+}
+
+export function formatExactDateTime(ms, lang = 'en') {
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(ms));
+}
+
+export function formatRelativeCountdown(wakeAt, nowMs = Date.now(), lang = 'en') {
+  const diff = wakeAt - nowMs;
+  const abs = Math.abs(diff);
+  const mins = Math.round(abs / MINUTE_MS);
+
+  if (diff <= 0) {
+    if (mins < 1) return lang === 'ar' ? 'الآن' : 'Due now';
+    if (mins < 60) return lang === 'ar' ? `متأخر ${mins} د` : `${mins}m overdue`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return lang === 'ar' ? `متأخر ${hrs} س` : `${hrs}h overdue`;
+    const days = Math.floor(hrs / 24);
+    return lang === 'ar' ? `متأخر ${days} ي` : `${days}d overdue`;
+  }
+
+  if (mins < 1) return lang === 'ar' ? 'أقل من دقيقة' : '< 1m';
+  if (mins < 60) return lang === 'ar' ? `بعد ${mins} د` : `in ${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const remMins = mins % 60;
+  if (hrs < 24) {
+    if (remMins === 0) return lang === 'ar' ? `بعد ${hrs} س` : `in ${hrs}h`;
+    return lang === 'ar' ? `بعد ${hrs} س ${remMins} د` : `in ${hrs}h ${remMins}m`;
+  }
+  const days = Math.floor(hrs / 24);
+  const remHrs = hrs % 24;
+  if (days < 7) {
+    if (remHrs === 0) return lang === 'ar' ? `بعد ${days} ي` : `in ${days}d`;
+    return lang === 'ar' ? `بعد ${days} ي ${remHrs} س` : `in ${days}d ${remHrs}h`;
+  }
+  const weeks = Math.floor(days / 7);
+  return lang === 'ar' ? `بعد ${weeks} أسبوع` : `in ${weeks}w`;
+}
+
+export function groupSnoozesByBucket(items, nowMs = Date.now()) {
+  const now = new Date(nowMs);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfTomorrow = startOfToday + DAY_MS;
+  const startOfDayAfter = startOfTomorrow + DAY_MS;
+  const startOfNextWeek = startOfToday + 7 * DAY_MS;
+
+  const buckets = {
+    overdue: [],
+    today: [],
+    tomorrow: [],
+    week: [],
+    later: [],
+  };
+
+  const sorted = [...(items || [])].sort((a, b) => a.wakeAt - b.wakeAt);
+  for (const item of sorted) {
+    if (item.wakeAt <= nowMs) {
+      buckets.overdue.push(item);
+    } else if (item.wakeAt < startOfTomorrow) {
+      buckets.today.push(item);
+    } else if (item.wakeAt < startOfDayAfter) {
+      buckets.tomorrow.push(item);
+    } else if (item.wakeAt < startOfNextWeek) {
+      buckets.week.push(item);
+    } else {
+      buckets.later.push(item);
+    }
+  }
+
+  return buckets;
+}
+
+export function formatDateTimeLocalInput(ms) {
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

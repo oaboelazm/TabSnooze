@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TabSnooze — Timeline</title>
+  <link rel="stylesheet" href="../shared/theme.css" />
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="panel-shell">
+    <!-- Top Header -->
+    <header class="panel-header">
+      <div class="brand">
+        <img src="../../icons/icon32.png" alt="" class="brand-icon" width="24" height="24" />
+        <div>
+          <h1 class="brand-title" data-i18n="appName">TabSnooze</h1>
+          <p class="brand-sub" data-i18n="tagline">Email-style tab reminders</p>
+        </div>
+      </div>
+      <div class="header-tools">
+        <button id="openFullTabBtn" type="button" class="icon-btn" title="Open in Full Tab">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        </button>
+        <button id="toggleSettingsBtn" type="button" class="icon-btn" title="Preferences">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Row -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-value" id="statWaiting">0</span>
+        <span class="stat-label" data-i18n="statsWaiting">Waiting</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="statWoken">0</span>
+        <span class="stat-label" data-i18n="statsWoken">Woken</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value accent" id="statRam">0 MB</span>
+        <span class="stat-label" data-i18n="statsRam">RAM Freed</span>
+      </div>
+    </section>
+
+    <!-- Nav & Search -->
+    <section class="controls-bar" id="controlsBar">
+      <div class="tabs-bar">
+        <button type="button" class="tab-pill active" data-view="upcoming" id="tabUpcoming"></button>
+        <button type="button" class="tab-pill" data-view="recurring" id="tabRecurring"></button>
+        <button type="button" class="tab-pill" data-view="history" id="tabHistory"></button>
+      </div>
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="Search titles, domains, or notes..." />
+      </div>
+    </section>
+
+    <!-- Dynamic List View -->
+    <main id="timelineContainer" class="timeline-container"></main>
+
+    <!-- Settings View -->
+    <section id="settingsView" class="settings-view hidden">
+      <div class="settings-head">
+        <h2 data-i18n="settingsTitle">Preferences</h2>
+        <button id="closeSettingsBtn" type="button" class="btn-ghost" data-i18n="cancel">Close</button>
+      </div>
+
+      <div class="settings-card">
+        <label class="setting-row">
+          <span data-i18n="settingLang">Language</span>
+          <select id="setLang">
+            <option value="en">English</option>
+            <option value="ar">العربية</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingTheme">Appearance</span>
+          <select id="setTheme">
+            <option value="dark" data-i18n="themeDark">Dark</option>
+            <option value="light" data-i18n="themeLight">Light</option>
+            <option value="system" data-i18n="themeSystem">System</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingQuickMins">Quick Nap minutes</span>
+          <input id="setQuickMinutes" type="number" min="1" max="240" step="5" />
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingMorning">Morning wake hour</span>
+          <select id="setMorningHour"></select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingEvening">Evening wake hour</span>
+          <select id="setEveningHour"></select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingWeekend">Weekend starts on</span>
+          <select id="setWeekendStart">
+            <option value="6" data-i18n="weekendSat">Saturday (Sat–Sun)</option>
+            <option value="5" data-i18n="weekendFri">Friday (Fri–Sat)</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingWorkweek">Workweek starts on</span>
+          <select id="setWeekStart">
+            <option value="1" data-i18n="weekMon">Monday (Mon–Fri)</option>
+            <option value="0" data-i18n="weekSun">Sunday (Sun–Thu)</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-i18n="settingWakeMode">When tab wakes up</span>
+          <select id="setWakeBehavior">
+            <option value="auto-open" data-i18n="wakeAuto">Auto-open tab + notify</option>
+            <option value="notify-only" data-i18n="wakeNotifyOnly">Notify only (open on click)</option>
+          </select>
+        </label>
+
+        <label class="setting-check">
+          <input id="setKeepTabOpen" type="checkbox" />
+          <span data-i18n="settingKeepTab">Keep original tab open after snoozing</span>
+        </label>
+
+        <label class="setting-check">
+          <input id="setSkipDup" type="checkbox" />
+          <span data-i18n="settingSkipDup">Focus existing tab if URL is already open</span>
+        </label>
+
+        <label class="setting-check">
+          <input id="setShowBadge" type="checkbox" />
+          <span data-i18n="settingBadge">Show waiting count on extension icon</span>
+        </label>
+      </div>
+
+      <div class="settings-card">
+        <div class="backup-title" data-i18n="backupTitle">Local Backup (100% Offline)</div>
+        <div class="backup-actions">
+          <button id="exportJsonBtn" type="button" class="btn-ghost" data-i18n="exportJson">Export JSON</button>
+          <button id="importJsonBtn" type="button" class="btn-ghost" data-i18n="importJson">Import JSON</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <div id="backupStatus" class="backup-status hidden"></div>
+      </div>
+    </section>
+
+    <footer class="panel-footer">
+      <span data-i18n="privacyFooter">100% local · Zero cloud · Zero tracking</span>
+    </footer>
+  </div>
+
+  <!-- Edit Modal -->
+  <div id="editModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <h3 data-i18n="editModalTitle">Edit Snooze</h3>
+      <label class="modal-field">
+        <span>Title</span>
+        <input id="editTitleInput" type="text" maxlength="140" />
+      </label>
+      <label class="modal-field">
+        <span data-i18n="notePlaceholder">Note</span>
+        <input id="editNoteInput" type="text" maxlength="160" />
+      </label>
+      <label class="modal-field">
+        <span data-i18n="dateTimeLabel">Wake date & time</span>
+        <input id="editWakeInput" type="datetime-local" />
+      </label>
+      <label class="modal-field">
+        <span data-i18n="repeatLabel">Repeat</span>
+        <select id="editRepeatSelect">
+          <option value="none" data-i18n="repeat_none">Once (no repeat)</option>
+          <option value="daily" data-i18n="repeat_daily">Every day</option>
+          <option value="weekdays" data-i18n="repeat_weekdays">Every workday</option>
+          <option value="weekly" data-i18n="repeat_weekly">Every week</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button id="editCancelBtn" type="button" class="btn-ghost" data-i18n="cancel">Cancel</button>
+        <button id="editSaveBtn" type="button" class="btn-primary" data-i18n="saveChanges">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

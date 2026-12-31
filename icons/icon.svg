@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="48" y1="32" x2="464" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="50%" stop-color="#312E81"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="112" y1="96" x2="400" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5B4FC"/>
+      <stop offset="100%" stop-color="#6366F1" stop-opacity="0.25"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="168" y1="138" x2="364" y2="374" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="330" y1="120" x2="392" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="116" fill="url(#bg)"/>
+  <rect x="28" y="28" width="456" height="456" rx="112" stroke="rgba(255,255,255,0.16)" stroke-width="8"/>
+  <!-- Outer subtle clock arc -->
+  <circle cx="256" cy="264" r="144" stroke="url(#ring)" stroke-width="18" stroke-linecap="round" stroke-dasharray="680 230" transform="rotate(-35 256 264)"/>
+  <!-- Crescent Moon -->
+  <path d="M294 148C231.5 148 181 198.5 181 261C181 323.5 231.5 374 294 374C320.2 374 344.3 365.1 363.5 350.1C318.9 348.7 283 312.1 283 267.1C283 221.3 320.1 184.2 365.9 184.1C346.4 161.9 321.6 148 294 148Z" fill="url(#moon)"/>
+  <!-- Notification/Time Spark Star -->
+  <path d="M358 124L368.5 151.5L396 162L368.5 172.5L358 200L347.5 172.5L320 162L347.5 151.5L358 124Z" fill="url(#spark)"/>
+</svg>
