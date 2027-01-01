@@ -3,7 +3,7 @@ import {
   DEFAULT_PRESET_CONFIG,
   DEFAULT_SETTINGS,
 } from './constants.js';
-import { getMergedPresetConfig } from './time.js';
+import { getMergedPresetConfig, getWorkdays } from './time.js';
 
 const PRESET_ORDER = [
   { id: 'quick', type: 'minutes' },
@@ -77,19 +77,52 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
       <div class="settings-card">
         <div class="section-heading" data-st-i18n="sectionSchedule">Schedule & Card Behavior</div>
 
+        <div class="setting-stack">
+          <div class="setting-stack-head">
+            <span data-st-i18n="settingWorkdays">Active workdays</span>
+            <div class="schedule-quick-row">
+              <button type="button" class="quick-fill-chip" data-workdays-preset="mon_fri" data-st-i18n="quickScheduleMonFri">Mon–Fri</button>
+              <button type="button" class="quick-fill-chip" data-workdays-preset="sun_thu" data-st-i18n="quickScheduleSunThu">Sun–Thu</button>
+              <button type="button" class="quick-fill-chip" data-workdays-preset="sat_thu" data-st-i18n="quickScheduleFriOff">Sat–Thu</button>
+            </div>
+          </div>
+          <div class="days-chips-row" data-role="workdays-chips"></div>
+        </div>
+
         <label class="setting-row">
-          <span data-st-i18n="settingWeekend">Weekend starts on</span>
+          <span data-st-i18n="settingWeekend">"This Weekend" target day</span>
           <select data-st="weekendStartDay">
-            <option value="6" data-st-i18n="weekendSat">Saturday (Sat–Sun)</option>
-            <option value="5" data-st-i18n="weekendFri">Friday (Fri–Sat)</option>
+            <option value="auto" data-st-i18n="weekendAuto">Auto (from workdays)</option>
+            <option value="5" data-st-i18n="day_5">Friday</option>
+            <option value="6" data-st-i18n="day_6">Saturday</option>
+            <option value="0" data-st-i18n="day_0">Sunday</option>
+            <option value="1" data-st-i18n="day_1">Monday</option>
+            <option value="2" data-st-i18n="day_2">Tuesday</option>
+            <option value="3" data-st-i18n="day_3">Wednesday</option>
+            <option value="4" data-st-i18n="day_4">Thursday</option>
           </select>
         </label>
 
         <label class="setting-row">
-          <span data-st-i18n="settingWorkweek">Workweek starts on</span>
+          <span data-st-i18n="settingWorkweek">"Next Week" starts on</span>
           <select data-st="weekStartDay">
-            <option value="1" data-st-i18n="weekMon">Monday (Mon–Fri)</option>
-            <option value="0" data-st-i18n="weekSun">Sunday (Sun–Thu)</option>
+            <option value="auto" data-st-i18n="weekAuto">Auto (first workday)</option>
+            <option value="1" data-st-i18n="day_1">Monday</option>
+            <option value="0" data-st-i18n="day_0">Sunday</option>
+            <option value="6" data-st-i18n="day_6">Saturday</option>
+            <option value="2" data-st-i18n="day_2">Tuesday</option>
+            <option value="3" data-st-i18n="day_3">Wednesday</option>
+            <option value="4" data-st-i18n="day_4">Thursday</option>
+            <option value="5" data-st-i18n="day_5">Friday</option>
+          </select>
+        </label>
+
+        <label class="setting-row">
+          <span data-st-i18n="settingBundleGroupMode">Chrome Tab Groups on wake</span>
+          <select data-st="bundleGroupMode">
+            <option value="tabgroups" data-st-i18n="bundleGroupTabGroups">Recreate Chrome Tab Groups</option>
+            <option value="always" data-st-i18n="bundleGroupAlways">Always group multi-tab bundles</option>
+            <option value="off" data-st-i18n="bundleGroupOff">Open as individual tabs</option>
           </select>
         </label>
 
@@ -210,6 +243,7 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
   `;
 
   const swatchesEl = container.querySelector('[data-role="swatches"]');
+  const workdaysChipsEl = container.querySelector('[data-role="workdays-chips"]');
   const presetListEl = container.querySelector('[data-role="preset-list"]');
   const durationRow = container.querySelector('[data-role="duration-row"]');
   const shortcutsListEl = container.querySelector('[data-role="shortcuts-list"]');
@@ -234,6 +268,34 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
       btn.title = name;
       btn.addEventListener('click', () => savePartial({ accentColor: name }));
       swatchesEl.appendChild(btn);
+    }
+  }
+
+  function renderWorkdayChips(settings, t) {
+    const active = getWorkdays(settings);
+    const orderedDays = settings.lang === 'ar' || settings.weekStartDay === 0 || settings.weekStartDay === 6
+      ? [6, 0, 1, 2, 3, 4, 5]
+      : [0, 1, 2, 3, 4, 5, 6];
+    workdaysChipsEl.innerHTML = '';
+    for (const dow of orderedDays) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `day-chip${active.includes(dow) ? ' active' : ''}`;
+      btn.dataset.dow = String(dow);
+      btn.textContent = t(`dayShort_${dow}`);
+      btn.title = t(`day_${dow}`);
+      btn.addEventListener('click', () => {
+        const current = getWorkdays(getState().settings);
+        let next;
+        if (current.includes(dow)) {
+          if (current.length <= 1) return; // keep at least 1 workday
+          next = current.filter((d) => d !== dow);
+        } else {
+          next = [...current, dow].sort((a, b) => a - b);
+        }
+        savePartial({ workdays: next });
+      });
+      workdaysChipsEl.appendChild(btn);
     }
   }
 
@@ -358,9 +420,22 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
 
     durationRow.classList.toggle('hidden', s.wakeToastMode !== 'autohide');
     renderSwatches(s.accentColor || 'indigo');
+    renderWorkdayChips(s, t);
     renderPresetCustomizer(s, t);
     renderShortcuts(t);
   }
+
+  container.querySelectorAll('[data-workdays-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const map = {
+        mon_fri: { workdays: [1, 2, 3, 4, 5], weekStartDay: 'auto', weekendStartDay: 'auto' },
+        sun_thu: { workdays: [0, 1, 2, 3, 4], weekStartDay: 'auto', weekendStartDay: 'auto' },
+        sat_thu: { workdays: [0, 1, 2, 3, 4, 6], weekStartDay: 'auto', weekendStartDay: 'auto' },
+      };
+      const patch = map[btn.dataset.workdaysPreset];
+      if (patch) savePartial(patch);
+    });
+  });
 
   container.querySelectorAll('[data-st]').forEach((ctrl) => {
     ctrl.addEventListener('change', () => {
@@ -368,8 +443,10 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
       let val;
       if (ctrl.type === 'checkbox') {
         val = ctrl.checked;
-      } else if (ctrl.type === 'number' || key === 'weekendStartDay' || key === 'weekStartDay') {
+      } else if (ctrl.type === 'number') {
         val = Number(ctrl.value);
+      } else if (key === 'weekendStartDay' || key === 'weekStartDay') {
+        val = ctrl.value === 'auto' ? 'auto' : Number(ctrl.value);
       } else {
         val = ctrl.value;
       }
@@ -401,7 +478,7 @@ export function mountSettingsUI(container, { getState, getT, onRefresh }) {
     const state = getState();
     const payload = {
       app: 'TabSnooze',
-      version: '1.2.1',
+      version: '1.3.0',
       exportedAt: new Date().toISOString(),
       snoozes: state.snoozes,
       settings: state.settings,

@@ -1,3 +1,4 @@
+import { TAB_GROUP_COLORS } from '../shared/constants.js';
 import { createDateTimePicker } from '../shared/datetime-picker.js';
 import { createEditModalController } from '../shared/edit-modal.js';
 import { createTranslator } from '../shared/i18n.js';
@@ -64,6 +65,8 @@ let currentScope = 'current';
 let activeTab = null;
 let selectedTabs = [];
 let windowTabs = [];
+let groupScopes = []; // [{ id, title, color, tabs }]
+let customRepeatDays = [1, 2, 3, 4, 5];
 let currentWindowId = null;
 let customPicker = null;
 let activeShortcutMap = [];
@@ -76,6 +79,7 @@ const el = {
   viewSettings: document.getElementById('viewSettings'),
   scopeRow: document.getElementById('scopeRow'),
   scopeCurrentBtn: document.getElementById('scopeCurrentBtn'),
+  scopeGroupsHost: document.getElementById('scopeGroupsHost'),
   scopeSelectedBtn: document.getElementById('scopeSelectedBtn'),
   scopeWindowBtn: document.getElementById('scopeWindowBtn'),
   targetPreview: document.getElementById('targetPreview'),
@@ -91,6 +95,8 @@ const el = {
   customDrawer: document.getElementById('customDrawer'),
   customDatePicker: document.getElementById('customDatePicker'),
   repeatSelect: document.getElementById('repeatSelect'),
+  customDaysWrap: document.getElementById('customDaysWrap'),
+  customDaysRow: document.getElementById('customDaysRow'),
   customError: document.getElementById('customError'),
   customCancelBtn: document.getElementById('customCancelBtn'),
   customConfirmBtn: document.getElementById('customConfirmBtn'),
@@ -134,19 +140,73 @@ function switchNav(nav) {
   if (nav === 'settings') settingsUI.render();
 }
 
+function getActiveGroupScope() {
+  if (!currentScope.startsWith('group:')) return null;
+  const gid = Number(currentScope.slice(6));
+  return groupScopes.find((g) => g.id === gid) || null;
+}
+
 function getTargetTabs() {
+  const grp = getActiveGroupScope();
+  if (grp && grp.tabs.length > 0) return grp.tabs;
   if (currentScope === 'selected' && selectedTabs.length > 0) return selectedTabs;
   if (currentScope === 'window' && windowTabs.length > 0) return windowTabs;
   return activeTab && isSnoozableUrl(activeTab.url) ? [activeTab] : [];
 }
 
+function renderCustomDaysChips() {
+  const show = el.repeatSelect.value === 'custom';
+  el.customDaysWrap.classList.toggle('hidden', !show);
+  if (!show) return;
+  el.customDaysRow.innerHTML = '';
+  const orderedDays = appState?.settings?.lang === 'ar' ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
+  for (const dow of orderedDays) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `day-chip${customRepeatDays.includes(dow) ? ' active' : ''}`;
+    btn.textContent = t(`dayShort_${dow}`);
+    btn.title = t(`day_${dow}`);
+    btn.addEventListener('click', () => {
+      if (customRepeatDays.includes(dow)) {
+        if (customRepeatDays.length <= 1) return;
+        customRepeatDays = customRepeatDays.filter((d) => d !== dow);
+      } else {
+        customRepeatDays = [...customRepeatDays, dow].sort((a, b) => a - b);
+      }
+      renderCustomDaysChips();
+    });
+    el.customDaysRow.appendChild(btn);
+  }
+}
+
 function renderTargetSection() {
   const canCurrent = activeTab && isSnoozableUrl(activeTab.url);
-  const showScope = selectedTabs.length > 1 || windowTabs.length > 1;
+  const showScope = selectedTabs.length > 1 || windowTabs.length > 1 || groupScopes.length > 0;
   el.scopeRow.classList.toggle('hidden', !showScope);
 
   el.scopeCurrentBtn.textContent = t('scopeCurrent');
   el.scopeCurrentBtn.disabled = !canCurrent;
+
+  el.scopeGroupsHost.innerHTML = '';
+  for (const grp of groupScopes) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'scope-chip';
+    btn.dataset.scope = `group:${grp.id}`;
+    const dot = document.createElement('span');
+    dot.className = 'group-dot';
+    dot.style.backgroundColor = TAB_GROUP_COLORS[grp.color] || TAB_GROUP_COLORS.blue;
+    dot.style.marginInlineEnd = '5px';
+    const labelText = grp.title ? `${grp.title} (${grp.tabs.length})` : `${t('scopeGroupPrefix')} (${grp.tabs.length})`;
+    btn.append(dot, document.createTextNode(labelText));
+    btn.addEventListener('click', () => {
+      currentScope = `group:${grp.id}`;
+      renderTargetSection();
+      renderPresets();
+    });
+    el.scopeGroupsHost.appendChild(btn);
+  }
+
   el.scopeSelectedBtn.classList.toggle('hidden', selectedTabs.length <= 1);
   el.scopeSelectedBtn.textContent = `${t('scopeSelected')} (${selectedTabs.length})`;
   el.scopeWindowBtn.textContent = `${t('scopeWindow')} (${windowTabs.length})`;
@@ -156,15 +216,24 @@ function renderTargetSection() {
   });
 
   const targets = getTargetTabs();
+  const grpScope = getActiveGroupScope();
   const hasTargets = targets.length > 0;
 
   el.targetPreview.classList.toggle('hidden', !hasTargets);
   el.unsnoozableBanner.classList.toggle('hidden', hasTargets);
   el.noteInputWrap.classList.toggle('hidden', !hasTargets);
-  el.bundleTitleWrap.classList.toggle('hidden', targets.length <= 1);
+  el.bundleTitleWrap.classList.toggle('hidden', targets.length <= 1 && !grpScope);
+  el.bundleTitleInput.placeholder = grpScope?.title || t('bundlePlaceholder');
 
   if (hasTargets) {
-    if (targets.length === 1) {
+    if (grpScope) {
+      renderFavicon(el.targetFavicon, targets[0]?.favIconUrl, String(targets.length));
+      el.targetTitle.textContent = grpScope.title
+        ? `${grpScope.title} (${targets.length})`
+        : t('groupDefaultTitle', targets.length);
+      const domains = [...new Set(targets.map((tab) => getDomainLabel(tab.url)))].slice(0, 3);
+      el.targetDomain.textContent = domains.join(' · ');
+    } else if (targets.length === 1) {
       const tab = targets[0];
       const domain = getDomainLabel(tab.url);
       renderFavicon(el.targetFavicon, tab.favIconUrl, domain);
@@ -303,6 +372,7 @@ async function performSnooze({ presetId, wakeAt, repeat = 'none' }) {
   const targets = getTargetTabs();
   if (targets.length === 0) return;
 
+  const grpScope = getActiveGroupScope();
   const response = await chrome.runtime.sendMessage({
     type: 'SNOOZE_TABS',
     payload: {
@@ -310,8 +380,12 @@ async function performSnooze({ presetId, wakeAt, repeat = 'none' }) {
       presetId,
       wakeAt,
       repeat,
+      customDays: repeat === 'custom' ? customRepeatDays : undefined,
       note: el.noteInput.value,
-      bundleTitle: el.bundleTitleInput.value,
+      bundleTitle: el.bundleTitleInput.value || grpScope?.title || '',
+      kind: grpScope ? 'group' : undefined,
+      groupTitle: grpScope ? (el.bundleTitleInput.value.trim() || grpScope.title || '') : undefined,
+      groupColor: grpScope ? grpScope.color : undefined,
     },
   });
 
@@ -344,6 +418,8 @@ function handlePresetClick(presetId) {
         customPicker.setValue(defaultWake, appState.settings, t);
       }
       el.customError.classList.add('hidden');
+      customRepeatDays = [new Date(defaultWake).getDay()];
+      renderCustomDaysChips();
     }
     renderPresets();
     return;
@@ -395,6 +471,7 @@ async function refreshState() {
   }
   renderTargetSection();
   renderPresets();
+  renderCustomDaysChips();
   renderUpcomingStrip();
   if (currentNav === 'timeline') timelineUI.render();
   if (currentNav === 'settings') settingsUI.render();
@@ -407,6 +484,29 @@ async function init() {
 
   selectedTabs = tabsInWindow.filter((tab) => tab.highlighted && isSnoozableUrl(tab.url));
   windowTabs = tabsInWindow.filter((tab) => isSnoozableUrl(tab.url));
+
+  groupScopes = [];
+  if (chrome.tabGroups?.query && currentWindowId != null) {
+    try {
+      const winGroups = await chrome.tabGroups.query({ windowId: currentWindowId });
+      for (const grp of winGroups) {
+        const gTabs = windowTabs.filter((tab) => tab.groupId === grp.id);
+        if (gTabs.length > 0) {
+          groupScopes.push({
+            id: grp.id,
+            title: grp.title || '',
+            color: grp.color || 'blue',
+            tabs: gTabs,
+          });
+        }
+      }
+      if (activeTab && activeTab.groupId >= 0) {
+        groupScopes.sort((a, b) => (a.id === activeTab.groupId ? -1 : b.id === activeTab.groupId ? 1 : 0));
+      }
+    } catch {
+      groupScopes = [];
+    }
+  }
 
   if (!activeTab || !isSnoozableUrl(activeTab.url)) {
     if (windowTabs.length > 0) currentScope = 'window';
@@ -445,6 +545,10 @@ el.scopeWindowBtn.addEventListener('click', () => {
   currentScope = 'window';
   renderTargetSection();
   renderPresets();
+});
+
+el.repeatSelect.addEventListener('change', () => {
+  renderCustomDaysChips();
 });
 
 el.customCancelBtn.addEventListener('click', () => {

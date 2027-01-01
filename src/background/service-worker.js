@@ -1,6 +1,7 @@
 import {
   ACCENT_PALETTES,
   ALARM_NAMES,
+  CHROME_GROUP_COLOR_LIST,
   DEFAULT_SETTINGS,
   OVERDUE_DIGEST_THRESHOLD,
 } from '../shared/constants.js';
@@ -670,7 +671,7 @@ async function safeCloseTabs(tabIds) {
   }
 }
 
-async function openItemsInBrowser(targets, { skipIfAlreadyOpen = true, focus = false } = {}) {
+async function openItemsInBrowser(targets, { skipIfAlreadyOpen = true, focus = false, groupMeta = null } = {}) {
   const validTargets = (targets || []).filter((t) => t?.url);
   if (validTargets.length === 0) return [];
 
@@ -739,17 +740,68 @@ async function openItemsInBrowser(targets, { skipIfAlreadyOpen = true, focus = f
     }
   }
 
+  if (groupMeta && openedTabs.length > 0 && chrome.tabs.group) {
+    const primaryWinId = targetWindowId ?? openedTabs[0]?.windowId;
+    const groupTabIds = [
+      ...new Set(
+        openedTabs
+          .filter((t) => Number.isInteger(t?.id) && (primaryWinId == null || t.windowId === primaryWinId))
+          .map((t) => t.id)
+      ),
+    ];
+    if (groupTabIds.length > 0) {
+      try {
+        const groupId = await chrome.tabs.group({
+          tabIds: groupTabIds,
+          createProperties: primaryWinId != null ? { windowId: primaryWinId } : undefined,
+        });
+        if (chrome.tabGroups?.update) {
+          const safeColor = CHROME_GROUP_COLOR_LIST.includes(groupMeta.color) ? groupMeta.color : 'blue';
+          await chrome.tabGroups.update(groupId, {
+            title: groupMeta.title || '',
+            color: safeColor,
+          });
+        }
+      } catch {
+        // Browser or window type may disallow grouping; keep tabs open
+      }
+    }
+  }
+
   return openedTabs;
+}
+
+function getGroupMetaForItem(item, settings) {
+  const mode = settings?.bundleGroupMode || 'tabgroups';
+  if (mode === 'off') return null;
+  if (item.kind === 'group') {
+    return {
+      title: item.groupTitle ?? item.title ?? '',
+      color: item.groupColor || 'blue',
+    };
+  }
+  if (item.kind === 'bundle' && mode === 'always' && (item.tabs?.length || 0) > 1) {
+    return {
+      title: item.title || '',
+      color: 'blue',
+    };
+  }
+  return null;
 }
 
 async function emitWakeNotificationAndToast(item, historyId, openedTabs, state, notifyOnly = false) {
   const settings = state.settings;
   const t = createTranslator(settings.lang);
   const firstTab = openedTabs?.[0];
-  const isBundle = item.kind === 'bundle';
-  const count = isBundle ? item.tabs?.length || 1 : 1;
+  const isGroup = item.kind === 'group';
+  const isCollection = item.kind === 'bundle' || isGroup;
+  const count = isCollection ? item.tabs?.length || 1 : 1;
 
-  const title = isBundle ? t('notifBundleTitle', count) : t('notifTitle');
+  const title = isGroup
+    ? t('notifGroupTitle', item.groupTitle || item.title || t('groupBadgeLabel'), count)
+    : isCollection
+      ? t('notifBundleTitle', count)
+      : t('notifTitle');
   let message = item.title || getDomainLabel(item.url || item.tabs?.[0]?.url);
   if (notifyOnly) {
     message = t('notifNotifyOnlyBody', message);
@@ -768,7 +820,7 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, state, 
 
   if (toastMode !== 'off') {
     const durationMs = Math.max(3, Number(settings.toastDurationSec) || 10) * 1000;
-    const domainLabel = isBundle
+    const domainLabel = isCollection
       ? t('tabsCount', count)
       : getDomainLabel(item.url || item.tabs?.[0]?.url);
 
@@ -819,10 +871,10 @@ async function emitWakeNotificationAndToast(item, historyId, openedTabs, state, 
 }
 
 async function wakeSingleSnooze(item, state, { manual = false, nowMs = Date.now() } = {}) {
-  const targets =
-    item.kind === 'bundle'
-      ? item.tabs || []
-      : [{ title: item.title, url: item.url, favIconUrl: item.favIconUrl }];
+  const isCollection = item.kind === 'bundle' || item.kind === 'group';
+  const targets = isCollection
+    ? item.tabs || []
+    : [{ title: item.title, url: item.url, favIconUrl: item.favIconUrl }];
 
   const notifyOnly = !manual && state.settings.wakeBehavior === 'notify-only';
   let openedTabs = [];
@@ -831,6 +883,7 @@ async function wakeSingleSnooze(item, state, { manual = false, nowMs = Date.now(
     openedTabs = await openItemsInBrowser(targets, {
       skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
       focus: manual,
+      groupMeta: getGroupMetaForItem(item, state.settings),
     });
   }
 
@@ -838,6 +891,8 @@ async function wakeSingleSnooze(item, state, { manual = false, nowMs = Date.now(
     id: makeId('hist'),
     snoozeId: item.id,
     kind: item.kind,
+    groupTitle: item.groupTitle,
+    groupColor: item.groupColor,
     title: item.title,
     url: item.url || targets[0]?.url || '',
     favIconUrl: item.favIconUrl || targets[0]?.favIconUrl || '',
@@ -949,15 +1004,22 @@ async function createSnoozeFromPayload(payload) {
 
     const repeat = payload.repeat || 'none';
     const wakeDate = new Date(wakeAt);
+    const activeWorkdays = getWorkdays(state.settings);
+    const customDays = Array.isArray(payload.customDays) && payload.customDays.length > 0
+      ? payload.customDays
+      : activeWorkdays;
     const repeatConfig = {
       hour: wakeDate.getHours(),
       minute: wakeDate.getMinutes(),
       dayOfWeek: wakeDate.getDay(),
-      workdays: getWorkdays(state.settings.weekStartDay),
+      workdays: activeWorkdays,
+      customDays,
     };
 
     const t = createTranslator(state.settings.lang);
-    const isBundle = rawTabs.length > 1;
+    const isGroup = payload.kind === 'group';
+    const isBundle = !isGroup && rawTabs.length > 1;
+    const isCollection = isGroup || isBundle;
     const cleanedTabs = rawTabs.map((tab) => ({
       title: tab.title || getDomainLabel(tab.url),
       url: tab.url,
@@ -966,13 +1028,17 @@ async function createSnoozeFromPayload(payload) {
 
     const item = {
       id: makeId('snz'),
-      kind: isBundle ? 'bundle' : 'tab',
-      title: isBundle
-        ? (payload.bundleTitle || '').trim() || t('bundleDefaultTitle', cleanedTabs.length)
-        : cleanedTabs[0].title,
+      kind: isGroup ? 'group' : isBundle ? 'bundle' : 'tab',
+      groupTitle: isGroup ? (payload.groupTitle || payload.bundleTitle || '').trim() : undefined,
+      groupColor: isGroup ? payload.groupColor || 'blue' : undefined,
+      title: isGroup
+        ? (payload.bundleTitle || payload.groupTitle || '').trim() || t('groupDefaultTitle', cleanedTabs.length)
+        : isBundle
+          ? (payload.bundleTitle || '').trim() || t('bundleDefaultTitle', cleanedTabs.length)
+          : cleanedTabs[0].title,
       url: cleanedTabs[0].url,
       favIconUrl: cleanedTabs[0].favIconUrl,
-      tabs: isBundle ? cleanedTabs : undefined,
+      tabs: isCollection ? cleanedTabs : undefined,
       note: (payload.note || '').trim(),
       createdAt: nowMs,
       wakeAt,
@@ -1245,13 +1311,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           const state = await getAllState();
           const item = state.snoozes.find((s) => s.id === message.id);
           if (!item) return { ok: false };
-          const targets =
-            item.kind === 'bundle'
-              ? item.tabs || []
-              : [{ title: item.title, url: item.url, favIconUrl: item.favIconUrl }];
+          const isCollection = item.kind === 'bundle' || item.kind === 'group';
+          const targets = isCollection
+            ? item.tabs || []
+            : [{ title: item.title, url: item.url, favIconUrl: item.favIconUrl }];
           await openItemsInBrowser(targets, {
             skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
             focus: true,
+            groupMeta: getGroupMetaForItem(item, state.settings),
           });
           return { ok: true };
         });
@@ -1315,6 +1382,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await openItemsInBrowser(targets, {
             skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
             focus: true,
+            groupMeta: getGroupMetaForItem(entry, state.settings),
           });
           if (entry.status === 'notify-pending') {
             entry.status = 'woken';
@@ -1352,7 +1420,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           tabs: tabsPayload,
           wakeAt: Date.now() + mins * 60_000,
           note: entry.note || '',
-          bundleTitle: entry.kind === 'bundle' ? entry.title : '',
+          kind: entry.kind === 'group' ? 'group' : undefined,
+          groupTitle: entry.groupTitle,
+          groupColor: entry.groupColor,
+          bundleTitle: (entry.kind === 'bundle' || entry.kind === 'group') ? entry.title : '',
           closeOriginal: closeIds.length > 0,
         });
       }
@@ -1369,6 +1440,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           await openItemsInBrowser(targets, {
             skipIfAlreadyOpen: state.settings.skipIfAlreadyOpen,
             focus: true,
+            groupMeta: getGroupMetaForItem(entry, state.settings),
           });
           if (entry.status === 'notify-pending') {
             entry.status = 'woken';
@@ -1411,7 +1483,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
               hour: d.getHours(),
               minute: d.getMinutes(),
               dayOfWeek: d.getDay(),
-              workdays: getWorkdays(state.settings.weekStartDay),
+              workdays: getWorkdays(state.settings),
+            };
+          }
+          if (Array.isArray(message.patch?.customDays) && message.patch.customDays.length > 0) {
+            item.repeatConfig = {
+              ...(item.repeatConfig || {}),
+              customDays: message.patch.customDays,
             };
           }
           if (typeof message.patch?.repeat === 'string') {

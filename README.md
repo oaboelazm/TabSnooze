@@ -78,14 +78,14 @@ When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear
 - **One-Click Actions:** `Open Tab`, `Snooze +30m`, or `×` Dismiss (syncing across all open tabs instantly).
 - **Smart OS Notifications:** Defaults to `Fallback only` so Windows/OS alerts appear only if you're on an internal `chrome://` page.
 
-### 5. Workspace Bundles & Recurring Routines
-- Snooze **This Tab**, **Selected Tabs**, or **All Tabs in Window** as a named Workspace Bundle that reopens together.
-- Schedule **Daily**, **Workdays** (supports both `Mon–Fri` and `Sun–Thu`), or **Weekly** routines with Pause/Resume.
+### 5. Native Chrome Tab Groups, Workspace Bundles & Custom Routines
+- Snooze **This Tab**, a live **Chrome Tab Group** (preserving its exact title & color dot), **Selected Tabs**, or **All Tabs in Window**—with optional automatic Chrome Tab Group recreation on wake.
+- Schedule **Daily**, **Custom Active Workdays** (multi-select any combination of weekdays: 4-day, 5-day `Mon–Fri`/`Sun–Thu`, 6-day `Sat–Thu`, etc.), **Weekly**, or **Custom Selected Days** per snooze with Pause/Resume.
 
 ### 6. Everything Customizable
 - Rename, toggle visibility, or change the duration/time of every quick preset tile.
 - Pick from **5 Accent Colors** (`Indigo`, `Blue`, `Emerald`, `Rose`, `Amber`) + `Dark / Light / System` themes.
-- Customize what clicking a card title does (`Preview`, `Expand Note`, or `Open & Clear`), weekend/workweek start days (`Fri–Sat` vs `Sat–Sun`), wake corner, auto-hide timer, and badge count.
+- Customize what clicking a card title does (`Preview`, `Expand Note`, or `Open & Clear`), multi-select **Active Workdays**, custom `This Weekend` / `Next Week` target days, Chrome Tab Group restoration mode, wake corner, sound chime, auto-hide timer, and badge count.
 - Full **English & العربية (RTL)** support inside Settings + local **JSON Export / Import** & **Reset Defaults**.
 
 ---
@@ -107,9 +107,9 @@ When a snoozed tab's scheduled time arrives, compact frosted-glass alerts appear
 
 | Browser / Store | Status | Notes |
 | --- | --- | --- |
-| **Google Chrome (`Chrome Web Store`)** | Publishing v1.2.1 | MV3 Side Panel, Alarms, Notifications, Scripting, Offscreen |
+| **Google Chrome (`Chrome Web Store`)** | Publishing v1.3.0 | MV3 Side Panel, Tab Groups, Alarms, Notifications, Scripting, Offscreen |
 | **Microsoft Edge (`Edge Add-ons`)** | Store Package Ready | Works natively with Chromium MV3 & Side Panel |
-| **Brave / Arc / Vivaldi** | Full Support | Install via Chrome Web Store or unpacked v1.2.1 |
+| **Brave / Arc / Vivaldi** | Full Support | Install via Chrome Web Store or unpacked v1.3.0 |
 | **Opera (`Opera Add-ons`)** | Compatible | Works natively on Chromium MV3 builds |
 | **Mozilla Firefox (`Firefox Add-ons`)** | Planned | Needs minor adapter (`sidebar_action` instead of `sidePanel`) |
 

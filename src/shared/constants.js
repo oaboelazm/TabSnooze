@@ -12,6 +12,20 @@ export const ALARM_NAMES = {
   PERIODIC_SWEEP: 'tabsnooze_periodic_sweep',
 };
 
+export const TAB_GROUP_COLORS = {
+  grey: '#94a3b8',
+  blue: '#3b82f6',
+  red: '#ef4444',
+  yellow: '#f59e0b',
+  green: '#10b981',
+  pink: '#ec4899',
+  purple: '#8b5cf6',
+  cyan: '#06b6d4',
+  orange: '#f97316',
+};
+
+export const CHROME_GROUP_COLOR_LIST = Object.keys(TAB_GROUP_COLORS);
+
 export const ACCENT_PALETTES = {
   indigo: { primary: '#6366f1', secondary: '#8b5cf6', soft: 'rgba(99, 102, 241, 0.14)', glow: 'rgba(99, 102, 241, 0.35)' },
   blue: { primary: '#3b82f6', secondary: '#06b6d4', soft: 'rgba(59, 130, 246, 0.14)', glow: 'rgba(59, 130, 246, 0.35)' },
@@ -33,8 +47,10 @@ export const DEFAULT_PRESET_CONFIG = {
 export const DEFAULT_SETTINGS = {
   morningHour: 9,
   eveningHour: 19,
-  weekendStartDay: 6, // 6 = Saturday, 5 = Friday
-  weekStartDay: 1,    // 1 = Monday, 0 = Sunday
+  weekendStartDay: 6, // 'auto' or 0..6 (Sunday..Saturday)
+  weekStartDay: 1,    // 'auto' or 0..6 (Sunday..Saturday)
+  workdays: [1, 2, 3, 4, 5], // Multi-select 0=Sun .. 6=Sat
+  bundleGroupMode: 'tabgroups', // 'tabgroups' | 'always' | 'off'
   quickMinutes: 30,
   presetConfig: DEFAULT_PRESET_CONFIG,
   dateFormat: 'dd/mm/yyyy', // 'dd/mm/yyyy' | 'mm/dd/yyyy' | 'yyyy-mm-dd' | 'text'

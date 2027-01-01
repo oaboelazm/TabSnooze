@@ -34,6 +34,7 @@
       <section class="target-card">
         <div class="scope-row hidden" id="scopeRow">
           <button type="button" class="scope-chip active" data-scope="current" id="scopeCurrentBtn"></button>
+          <span class="scope-groups-host" id="scopeGroupsHost" style="display:contents"></span>
           <button type="button" class="scope-chip hidden" data-scope="selected" id="scopeSelectedBtn"></button>
           <button type="button" class="scope-chip" data-scope="window" id="scopeWindowBtn"></button>
         </div>
@@ -77,12 +78,17 @@
               <option value="daily" data-i18n="repeat_daily">Every day</option>
               <option value="weekdays" data-i18n="repeat_weekdays">Every workday</option>
               <option value="weekly" data-i18n="repeat_weekly">Every week</option>
+              <option value="custom" data-i18n="repeat_custom">Custom days</option>
             </select>
           </label>
           <div class="custom-actions">
             <button id="customCancelBtn" type="button" class="btn-ghost" data-i18n="cancel">Cancel</button>
             <button id="customConfirmBtn" type="button" class="btn-primary" data-i18n="snoozeBtn">Snooze</button>
           </div>
+        </div>
+        <div id="customDaysWrap" class="setting-stack hidden">
+          <span class="field-lbl" data-i18n="customDaysLabel" style="font-size:11px;color:var(--text-muted)">Select repeat days</span>
+          <div id="customDaysRow" class="days-chips-row"></div>
         </div>
         <span id="customError" class="error-text hidden"></span>
       </section>

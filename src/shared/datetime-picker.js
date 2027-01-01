@@ -1,4 +1,4 @@
-import { formatDateOnly, formatClockTime } from './time.js';
+import { formatDateOnly, formatClockTime, getWeekStartDay } from './time.js';
 
 /**
  * Reusable locale-aware Date & Time picker supporting DD/MM/YYYY, MM/DD/YYYY,
@@ -177,7 +177,7 @@ export function createDateTimePicker(container, { settings, t, initialMs }) {
     const monthDate = new Date(state.viewYear, state.viewMonth, 1);
     calTitleEl.textContent = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(monthDate);
 
-    const startDow = state.settings.weekStartDay === 0 ? 0 : 1; // Sun or Mon
+    const startDow = getWeekStartDay(state.settings);
     calWeekdaysEl.innerHTML = '';
     for (let i = 0; i < 7; i += 1) {
       const dow = (startDow + i) % 7;

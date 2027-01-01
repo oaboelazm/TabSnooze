@@ -1,7 +1,8 @@
-import { ESTIMATED_MB_PER_TAB } from './constants.js';
+import { ESTIMATED_MB_PER_TAB, TAB_GROUP_COLORS } from './constants.js';
 import {
   formatExactDateTime,
   formatRelativeCountdown,
+  formatShortDaysList,
   getDomainLabel,
   groupSnoozesByBucket,
 } from './time.js';
@@ -137,7 +138,11 @@ export function mountTimelineUI(container, { getState, getT, onRefresh, onOpenEd
     if (item.repeat && item.repeat !== 'none' && !isHistory) {
       const repBadge = document.createElement('span');
       repBadge.className = 'badge badge-accent';
-      repBadge.textContent = t(`repeat_${item.repeat}`);
+      const customDaysLabel =
+        item.repeat === 'custom' && item.repeatConfig?.customDays?.length
+          ? formatShortDaysList(item.repeatConfig.customDays, state.settings.lang)
+          : '';
+      repBadge.textContent = customDaysLabel || t(`repeat_${item.repeat}`);
       titleRow.appendChild(repBadge);
     }
 
@@ -157,7 +162,19 @@ export function mountTimelineUI(container, { getState, getT, onRefresh, onOpenEd
 
     const meta = document.createElement('div');
     meta.className = 'card-meta';
-    if (item.kind === 'bundle' && item.tabs?.length) {
+    const isCollection = (item.kind === 'bundle' || item.kind === 'group') && item.tabs?.length;
+    if (item.kind === 'group') {
+      const grpBadge = document.createElement('span');
+      grpBadge.className = 'badge';
+      grpBadge.style.display = 'inline-flex';
+      grpBadge.style.alignItems = 'center';
+      grpBadge.style.gap = '4px';
+      const dot = document.createElement('span');
+      dot.className = 'group-dot';
+      dot.style.backgroundColor = TAB_GROUP_COLORS[item.groupColor] || TAB_GROUP_COLORS.blue;
+      grpBadge.append(dot, document.createTextNode(`${t('groupBadgeLabel')} · ${t('tabsCount', item.tabs?.length || 1)}`));
+      meta.appendChild(grpBadge);
+    } else if (isCollection) {
       const bundleBadge = document.createElement('span');
       bundleBadge.className = 'badge badge-accent';
       bundleBadge.textContent = t('tabsCount', item.tabs.length);
@@ -220,7 +237,7 @@ export function mountTimelineUI(container, { getState, getT, onRefresh, onOpenEd
       urlLbl.textContent = t('detailsUrlLabel');
       urlBlock.appendChild(urlLbl);
 
-      if (item.kind === 'bundle' && item.tabs?.length) {
+      if ((item.kind === 'bundle' || item.kind === 'group') && item.tabs?.length) {
         const drawer = document.createElement('div');
         drawer.className = 'bundle-drawer';
         for (const sub of item.tabs) {
@@ -377,7 +394,7 @@ export function mountTimelineUI(container, { getState, getT, onRefresh, onOpenEd
     searchInput.placeholder = t('searchPlaceholder');
 
     const waitingTabs = state.snoozes.reduce(
-      (sum, s) => sum + (s.kind === 'bundle' ? s.tabs?.length || 1 : 1),
+      (sum, s) => sum + ((s.kind === 'bundle' || s.kind === 'group') ? s.tabs?.length || 1 : 1),
       0
     );
     const recurringCount = state.snoozes.filter((s) => s.repeat && s.repeat !== 'none').length;

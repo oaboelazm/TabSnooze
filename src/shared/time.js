@@ -4,6 +4,12 @@ const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
+function normalizeDaysArray(days, fallback = [1, 2, 3, 4, 5]) {
+  if (!Array.isArray(days)) return [...fallback];
+  const valid = [...new Set(days.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+  return valid.length > 0 ? valid.sort((a, b) => a - b) : [...fallback];
+}
+
 function withSettings(settings) {
   if (typeof settings === 'string') {
     return { ...DEFAULT_SETTINGS, lang: settings };
@@ -15,11 +21,17 @@ function withSettings(settings) {
       ...(settings?.presetConfig?.[key] || {}),
     };
   }
-  return {
+  const merged = {
     ...DEFAULT_SETTINGS,
     ...(settings || {}),
     presetConfig: mergedPresets,
   };
+  if (!Array.isArray(settings?.workdays)) {
+    merged.workdays = settings?.weekStartDay === 0 ? [0, 1, 2, 3, 4] : [...DEFAULT_SETTINGS.workdays];
+  } else {
+    merged.workdays = normalizeDaysArray(settings.workdays, DEFAULT_SETTINGS.workdays);
+  }
+  return merged;
 }
 
 function pad2(n) {
@@ -36,8 +48,57 @@ export function getMergedPresetConfig(settings) {
   return withSettings(settings).presetConfig;
 }
 
-export function getWorkdays(weekStartDay) {
-  return weekStartDay === 0 ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5];
+export function getWorkdays(settingsOrStart) {
+  if (typeof settingsOrStart === 'number') {
+    return settingsOrStart === 0 ? [0, 1, 2, 3, 4] : [1, 2, 3, 4, 5];
+  }
+  return withSettings(settingsOrStart).workdays;
+}
+
+export function getWeekStartDay(rawSettings = DEFAULT_SETTINGS) {
+  const settings = withSettings(rawSettings);
+  const explicit = settings.weekStartDay;
+  if (explicit !== 'auto' && explicit !== undefined && explicit !== null && explicit !== '') {
+    const num = Number(explicit);
+    if (Number.isInteger(num) && num >= 0 && num <= 6) return num;
+  }
+  const workdays = settings.workdays;
+  const firstAfterOff = workdays.find((d) => !workdays.includes((d + 6) % 7));
+  return firstAfterOff ?? workdays[0] ?? 1;
+}
+
+export function getWeekendTargetDay(rawSettings = DEFAULT_SETTINGS, fromDow = null) {
+  const settings = withSettings(rawSettings);
+  const explicit = settings.weekendStartDay;
+  if (explicit !== 'auto' && explicit !== undefined && explicit !== null && explicit !== '') {
+    const num = Number(explicit);
+    if (Number.isInteger(num) && num >= 0 && num <= 6) return num;
+  }
+  const workdays = settings.workdays;
+  const offDays = [0, 1, 2, 3, 4, 5, 6].filter((d) => !workdays.includes(d));
+  if (offDays.length === 0) return 6;
+  const anchor = Number.isInteger(fromDow) ? fromDow : 0;
+  // Prefer the first off-day starting right after a workday (start of a rest block), scanning forward from today
+  const offStarts = offDays.filter((d) => workdays.includes((d + 6) % 7));
+  const pool = offStarts.length > 0 ? offStarts : offDays;
+  let best = pool[0];
+  let bestDist = 99;
+  for (const d of pool) {
+    const dist = (d - anchor + 7) % 7;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = d;
+    }
+  }
+  return best;
+}
+
+export function formatShortDaysList(days, lang = 'en') {
+  const clean = normalizeDaysArray(days, []);
+  if (clean.length === 0) return '';
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-US';
+  const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  return clean.map((dow) => fmt.format(new Date(2026, 5, 7 + dow))).join(lang === 'ar' ? '، ' : ', ');
 }
 
 export function isSnoozableUrl(url) {
@@ -113,7 +174,7 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
     }
 
     case 'weekend': {
-      const targetDay = Number(settings.weekendStartDay ?? 6);
+      const targetDay = getWeekendTargetDay(settings, now.getDay());
       const hour = Number(cfg.hour ?? 10);
       const minute = Number(cfg.minute ?? 0);
       const candidate = setWallClock(now, hour, minute);
@@ -126,7 +187,7 @@ export function computePresetWakeTime(presetId, nowMs = Date.now(), rawSettings 
     }
 
     case 'next_week': {
-      const targetDay = Number(settings.weekStartDay ?? 1);
+      const targetDay = getWeekStartDay(settings);
       const hasCustom = rawSettings?.presetConfig?.next_week?.hour != null;
       const hour = Number(hasCustom ? cfg.hour : rawSettings?.morningHour ?? cfg.hour ?? 9);
       const minute = Number(cfg.minute ?? 0);
@@ -163,9 +224,12 @@ export function computeNextRecurringWake(item, fromMs = Date.now(), rawSettings 
   const hour = item?.repeatConfig?.hour ?? prevDate.getHours();
   const minute = item?.repeatConfig?.minute ?? prevDate.getMinutes();
   const targetDow = item?.repeatConfig?.dayOfWeek ?? prevDate.getDay();
-  const workdays = item?.repeatConfig?.workdays?.length
-    ? item.repeatConfig.workdays
-    : getWorkdays(settings.weekStartDay);
+  const workdays = Array.isArray(rawSettings?.workdays)
+    ? settings.workdays
+    : item?.repeatConfig?.workdays?.length
+      ? item.repeatConfig.workdays
+      : settings.workdays;
+  const customDays = normalizeDaysArray(item?.repeatConfig?.customDays, workdays);
 
   for (let offset = 0; offset <= 14; offset += 1) {
     const candidate = new Date(
@@ -182,6 +246,7 @@ export function computeNextRecurringWake(item, fromMs = Date.now(), rawSettings 
     const dow = candidate.getDay();
     if (repeat === 'daily') return candidate.getTime();
     if (repeat === 'weekdays' && workdays.includes(dow)) return candidate.getTime();
+    if (repeat === 'custom' && customDays.includes(dow)) return candidate.getTime();
     if (repeat === 'weekly' && dow === targetDow) return candidate.getTime();
   }
 

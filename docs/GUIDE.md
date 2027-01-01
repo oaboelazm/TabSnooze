@@ -6,12 +6,13 @@ Welcome to **TabSnooze** — a local-first Chrome extension that lets you snooze
 
 ## 1. Quick Snooze (`Snooze` Tab)
 Open TabSnooze from your toolbar icon or by pressing **`Alt+S`**:
-1. **Choose Scope** (when multiple tabs are open):
+1. **Choose Scope** (when multiple tabs or Chrome Tab Groups are open):
    - **This Tab:** Snoozes only the active tab.
+   - **Chrome Tab Group (`● Group Name`):** Snoozes the entire colored Chrome Tab Group together and automatically recreates its group title and color when it wakes up.
    - **Selected:** Snoozes highlighted tabs (`Ctrl+Click` / `Shift+Click` multiple tabs in Chrome).
    - **All in Window:** Saves the entire window as a named **Workspace Bundle**.
-2. **Add a Context Note (Optional):** Write *why* you're coming back (e.g., *"Reply to Ahmed after review"*). Your note stays attached in the Timeline and appears inside the wake-up alert.
-3. **Pick a Time:** Click any preset tile (or press keys `1`–`8`), or click **Custom / Repeat** to pick any exact date, time, and recurrence (`Once`, `Every day`, `Every workday`, `Every week`).
+2. **Add a Context Note (Optional):** Write *why* you're coming back (e.g., *"Review auth flow changes"*). Your note stays attached in the Timeline and appears inside the wake-up alert.
+3. **Pick a Time:** Click any preset tile (or press keys `1`–`8`), or click **Custom / Repeat** to pick any exact date, time, and recurrence (`Once`, `Every day`, `Every workday`, `Every week`, or multi-select **`Custom days`**).
 
 ---
 
@@ -38,6 +39,6 @@ When a snoozed tab reaches its wake time:
 Inside **Settings**:
 - **Appearance & Formats:** Language (`English` / `العربية`), Theme (`System`, `Dark`, `Light`), 5 Accent Colors, Date format (`DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY-MM-DD`, `31 Dec 2026`), and Clock format (`12h` / `24h`).
 - **Customize Quick Presets:** Rename, change minutes/hours, or hide any of the 7 preset tiles.
-- **Schedule & Card Behavior:** Pick your weekend start (`Saturday` or `Friday`), workweek start (`Monday` or `Sunday`), what clicking a card title does, and toolbar badge behavior.
+- **Schedule & Card Behavior:** Multi-select **Active Workdays** (`Sun..Sat` pills or presets like `Mon–Fri`, `Sun–Thu`, `Sat–Thu`), set custom `"This Weekend"` / `"Next Week"` target days (`Auto` or any weekday), choose how **Chrome Tab Groups** reopen on wake, and configure card click / toolbar badge behavior.
 - **Wake Popup & Notifications:** Choose corner position (`Top Right`, `Top Left`, `Bottom Right`, `Bottom Left`), persistent vs. auto-hide duration, gentle wake chime toggle, note visibility, Windows/OS fallback alerts, and click **Preview Wake Alert** to test live on any webpage.
 - **Backup & Reset:** Export/Import all snoozed tabs & settings as a single local `.json` file, or reset defaults anytime.

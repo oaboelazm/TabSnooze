@@ -7,8 +7,12 @@ import {
   formatDateOnly,
   formatExactDateTime,
   formatRelativeCountdown,
+  formatShortDaysList,
   getDomainLabel,
   getPresetSublabel,
+  getWeekendTargetDay,
+  getWeekStartDay,
+  getWorkdays,
   groupSnoozesByBucket,
   isSnoozableUrl,
 } from '../src/shared/time.js';
@@ -148,4 +152,37 @@ test('formatRelativeCountdown supports English and Arabic output', () => {
   assert.equal(formatRelativeCountdown(now + 15 * 60_000, now, 'en'), 'in 15m');
   assert.equal(formatRelativeCountdown(now + 15 * 60_000, now, 'ar'), 'بعد 15 د');
   assert.equal(formatRelativeCountdown(now - 10 * 60_000, now, 'en'), '10m overdue');
+});
+
+test('custom multi-select workdays and auto weekend/week-start resolution work for 6-day and custom weeks', () => {
+  // 6-day week (Sat-Thu active, Friday off)
+  const sixDay = {
+    ...BASE_SETTINGS,
+    workdays: [0, 1, 2, 3, 4, 6],
+    weekStartDay: 'auto',
+    weekendStartDay: 'auto',
+  };
+  assert.deepEqual(getWorkdays(sixDay), [0, 1, 2, 3, 4, 6]);
+  assert.equal(getWeekStartDay(sixDay), 6); // Saturday (first workday after Friday off)
+  const wed = new Date(2026, 5, 10, 12, 0, 0, 0).getTime(); // Wed
+  assert.equal(getWeekendTargetDay(sixDay, 3), 5); // Friday
+  assert.equal(new Date(computePresetWakeTime('next_week', wed, sixDay)).getDay(), 6);
+  assert.equal(new Date(computePresetWakeTime('weekend', wed, sixDay)).getDay(), 5);
+
+  // Custom repeat days (e.g. Sunday & Wednesday only)
+  const sunMorning = new Date(2026, 5, 14, 9, 0, 0, 0).getTime(); // Sun Jun 14
+  const nextCustom = new Date(
+    computeNextRecurringWake(
+      {
+        wakeAt: sunMorning,
+        repeat: 'custom',
+        repeatConfig: { hour: 9, minute: 0, customDays: [0, 3] },
+      },
+      sunMorning,
+      BASE_SETTINGS
+    )
+  );
+  assert.equal(nextCustom.getDay(), 3); // Wed Jun 17
+  assert.equal(nextCustom.getDate(), 17);
+  assert.equal(formatShortDaysList([0, 3], 'en').includes('Sun'), true);
 });
